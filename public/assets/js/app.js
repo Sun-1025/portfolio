@@ -195,20 +195,29 @@ function isLocked(item) {
 }
 
 async function loadData() {
-  if (document.documentElement.dataset.static !== '1') {
-    try {
-      const params = new URLSearchParams(location.search);
-      let url = '/api/content';
-      if (params.get('token') && params.get('preview')) {
-        url = `/api/content?token=${encodeURIComponent(params.get('token'))}&preview=${encodeURIComponent(params.get('preview'))}`;
-      }
-      const res = await fetch(url, { cache: 'no-store' });
-      if (res.ok && (res.headers.get('content-type') || '').includes('json')) {
-        state.source = 'api';
-        return await res.json();
-      }
-    } catch (err) { /* 静态环境没有 API */ }
+  if (document.documentElement.dataset.static === '1') {
+    state.source = 'static';
+    // 静态站：index.html 已在解析阶段用高优先级启动 site.json 请求。
+    // 这里直接复用该 Promise，避免模块执行后才开始串行请求。
+    if (window.__siteDataPromise) {
+      try { return await window.__siteDataPromise; } catch (err) { /* 回退到普通请求 */ }
+    }
+    const res = await fetch('/data/site.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(tx('errors.loadData', ''));
+    return res.json();
   }
+  try {
+    const params = new URLSearchParams(location.search);
+    let url = '/api/content';
+    if (params.get('token') && params.get('preview')) {
+      url = `/api/content?token=${encodeURIComponent(params.get('token'))}&preview=${encodeURIComponent(params.get('preview'))}`;
+    }
+    const res = await fetch(url, { cache: 'no-store' });
+    if (res.ok && (res.headers.get('content-type') || '').includes('json')) {
+      state.source = 'api';
+      return await res.json();
+    }
+  } catch (err) { /* 静态环境没有 API */ }
   const res = await fetch('/data/site.json', { cache: 'no-store' });
   if (!res.ok) throw new Error(tx('errors.loadData', ''));
   state.source = 'static';
@@ -1382,10 +1391,11 @@ async function boot() {
   }
 
   renderNav();
+  // 先把主内容渲染到最终位置，再填页脚；配合 #foot:empty 避免空页脚先出现后下移。
+  await render();
   $('#foot').innerHTML = renderFoot();
   hydrateImages($('#foot'));
   bindGuestbook();
-  await render();
 
   initAiDock({
     contacts: state.data.home?.contacts || [],
