@@ -30,7 +30,10 @@ const storage = multer.diskStorage({
     let ext = path.extname(file.originalname || '').toLowerCase();
     if (!ALLOWED.has(ext)) ext = '.png';
     const base = path.basename(file.originalname || 'image', ext)
-      .replace(/[^\w\u4e00-\u9fa5-]+/g, '-')
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
       .slice(0, 24) || 'image';
     cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${base}${ext}`);
   },

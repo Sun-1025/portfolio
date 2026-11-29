@@ -96,12 +96,26 @@ function imageFrame(src, alt = '', opts = {}) {
 
 function hydrateImages(root = document) {
   $$('img.v5-progressive', root).forEach((img) => {
-    const mark = () => img.classList.add('is-loaded');
+    const mark = () => {
+      if (img.naturalWidth && !img.getAttribute('width')) {
+        img.setAttribute('width', String(img.naturalWidth));
+        img.setAttribute('height', String(img.naturalHeight));
+      }
+      img.classList.add('is-loaded');
+    };
     if (img.complete && img.naturalWidth) mark();
     else img.addEventListener('load', mark, { once: true });
     img.addEventListener('error', () => img.classList.add('is-error'), { once: true });
   });
   $$('img.v5-img-thumb', root).forEach((img) => {
+    const mark = () => {
+      if (img.naturalWidth) {
+        img.setAttribute('width', String(img.naturalWidth));
+        img.setAttribute('height', String(img.naturalHeight));
+      }
+    };
+    if (img.complete && img.naturalWidth) mark();
+    else img.addEventListener('load', mark, { once: true });
     img.addEventListener('error', () => img.classList.add('is-empty'), { once: true });
   });
 }
@@ -275,7 +289,7 @@ function projectCard(c, index = 0) {
     </article>`;
   }
   return `<a class="v5-project-card reveal v5-focus-item" href="#/work/${esc(c.id)}">
-    <div class="v5-project-media v5-glare">${projectCover(c, index === 0 ? 'eager' : 'lazy')}<span class="v5-project-no">${String(index + 1).padStart(2, '0')}</span></div>
+    <div class="v5-project-media v5-glare">${projectCover(c, 'lazy')}<span class="v5-project-no">${String(index + 1).padStart(2, '0')}</span></div>
     <div class="v5-project-copy">
       <span class="v5-project-meta">${esc(c.number || '')} / ${esc(c.category === 'practice' ? tx('project.metaPractice', '') : tx('project.metaProject', ''))}</span>
       <h3 class="v5-project-title">${esc(c.title)}</h3>
@@ -388,7 +402,7 @@ function travelTreeHtml(item, children) {
     return `<a class="v5-travel-node reveal" href="#/interest/${esc(child.id)}" aria-label="${esc(tx('interest.openAlbum', '打开相册'))}：${esc(child.title)}">
       <span class="v5-travel-node-no">${no}</span>
       <span class="v5-travel-node-copy"><strong>${esc(child.title)}</strong><small>${esc(child.lead || '')}</small><em>${(child.images || []).length} ${esc(tx('common.photosUnit', '张照片'))}</em></span>
-      <span class="v5-travel-node-cover">${imageFrame(child.cover, `${child.title}${tx('interest.camera', '相册')}${tx('common.coverSuffix', '')}`, { loading: i < 2 ? 'eager' : 'lazy' })}</span>
+      <span class="v5-travel-node-cover">${imageFrame(child.cover, `${child.title}${tx('interest.camera', '相册')}${tx('common.coverSuffix', '')}`, { loading: 'lazy' })}</span>
       <span class="v5-travel-node-arrow">${ARROW}</span>
     </a>`;
   }).join('');
@@ -416,7 +430,7 @@ function interestCard(item, index = 0) {
   const first = (item.images || [])[0];
   const alt = (first && first.alt) || `${item.title || tx('common.interestFallbackTitle', '')}${tx('project.photoAltSuffix', '')}`;
   return `<a class="v5-interest-card reveal v5-focus-item" href="#/interest/${esc(item.id)}" data-interest-key="${esc(item.id)}">
-    <div class="v5-interest-cover v5-glare">${imageFrame(item.cover, alt, { loading: index < 4 ? 'eager' : 'lazy', priority: index === 0 ? 'high' : '' })}<span>${String(index + 1).padStart(2, '0')}</span></div>
+    <div class="v5-interest-cover v5-glare">${imageFrame(item.cover, alt, { loading: 'lazy' })}<span>${String(index + 1).padStart(2, '0')}</span></div>
     <div class="v5-interest-copy">
       <div class="v5-interest-head"><h3>${esc(item.title)}</h3><span>${count} ${esc(tx('common.photoUnit', '张'))}</span></div>
       <p>${esc(item.lead || '')}</p>
@@ -571,7 +585,7 @@ function renderExperience() {
     <div class="v5-campus-grid">${campus.map((item, index) => isLocked(item)
       ? `<figure class="v5-campus-card v5-locked reveal"><div class="v5-lock-fallback"><span class="v5-lock-icon" aria-hidden="true">${LOCK}</span></div><figcaption><strong>${esc(item.title)}</strong><span>${esc(tx('common.privateNote', '该内容暂未公开'))}</span></figcaption></figure>`
       : `<figure class="v5-campus-card reveal">
-      <a class="v5-campus-media" href="${safeUrl(item.image)}" target="_blank" rel="noopener" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(item.title)}">${imageFrame(item.image, item.alt, { loading: index === 0 ? 'eager' : 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></a>
+      <a class="v5-campus-media" href="${safeUrl(item.image)}" target="_blank" rel="noopener" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(item.title)}">${imageFrame(item.image, item.alt, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></a>
       <figcaption><strong>${esc(item.title)}</strong><span>${esc(item.caption)}</span></figcaption>
     </figure>`).join('')}</div>
   </section>` : ''}`;
@@ -610,7 +624,7 @@ function renderInterest(id) {
       ? `<section class="v5-section wrap v5-gallery-section" data-gallery-id="${esc(item.id)}">
       <div class="v5-gallery">${(item.images || []).map((img, i) => `<figure class="v5-gallery-item reveal${i === 0 ? ' is-lead' : ''}">
         <button class="v5-gallery-media" type="button" data-photo-open data-gallery-id="${esc(item.id)}" data-photo-index="${i}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || item.title || '')}">
-          ${imageFrame(img.src, img.alt || item.title || '', { loading: i < 4 ? 'eager' : 'lazy', priority: i === 0 ? 'high' : '' })}
+          ${imageFrame(img.src, img.alt || item.title || '', { loading: 'lazy' })}
           <span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span>
         </button>
         <figcaption>${esc(img.caption || '')}</figcaption>
@@ -945,7 +959,7 @@ function renderCase(id) {
       <div class="v5-detail-sections">${sections}</div>
       <aside class="v5-detail-side">
         <div class="v5-side-block"><span class="v5-side-label">${esc(tx('case.tags', '标签 / TAGS'))}</span><div class="v5-skills">${tags || `<span class="v5-muted">${esc(tx('case.empty', '暂无'))}</span>`}</div></div>
-        ${images.length ? `<div class="v5-detail-images">${images.map((img, index) => `<figure><button class="v5-detail-img" type="button" data-photo-open data-photo-json="${esc(JSON.stringify(images.map((x) => ({ src: x.src, alt: x.alt || c.title, caption: x.caption || '' }))))}" data-photo-index="${index}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || c.title)}">${imageFrame(img.src, img.alt || c.title, { loading: index === 0 ? 'eager' : 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></button><figcaption>${esc(img.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
+        ${images.length ? `<div class="v5-detail-images">${images.map((img, index) => `<figure><button class="v5-detail-img" type="button" data-photo-open data-photo-json="${esc(JSON.stringify(images.map((x) => ({ src: x.src, alt: x.alt || c.title, caption: x.caption || '' }))))}" data-photo-index="${index}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || c.title)}">${imageFrame(img.src, img.alt || c.title, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></button><figcaption>${esc(img.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
         ${c.result ? `<div class="v5-result"><span class="v5-side-label">${esc(tx('case.result', '留下什么 / RESULT'))}</span><p>${esc(c.result)}</p></div>` : ''}
         ${links ? `<div class="v5-detail-links">${links}</div>` : ''}
       </aside>
@@ -1108,7 +1122,7 @@ function renderFoot() {
   }).join('');
   const adminLink = state.source === 'api' ? `<a href="/admin">${esc(tx('footer.admin', '后台管理'))}</a>` : '';
   const avatars = (SITE_TEXT.footer.avatars || []).map((a) => `<button class="v5-avatar" type="button" data-name="${esc(a.name)}" data-role="${esc(a.role)}" data-sub="${esc(a.sub)}" aria-label="${esc(a.label)}">
-            <img src="${safeUrl(a.image)}" alt="" loading="lazy" decoding="async">
+            <img src="${safeUrl(a.image)}" alt="" width="176" height="176" loading="lazy" decoding="async">
           </button>`).join('');
   return `<div class="wrap">
     <div class="foot-kicker"><span>${esc(tx('footer.contactKicker', 'CONTACT'))}</span><span class="foot-status"><i></i>${esc(tx('footer.open', 'OPEN TO INTERNSHIP'))}</span></div>
