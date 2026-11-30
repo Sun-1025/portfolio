@@ -233,26 +233,82 @@ html[data-theme="light"] .pf-top { background: rgb(28, 28, 30); box-shadow: 0 0 
 }
 
 /* ---------- P3-a · Focus Cards ---------- */
-.v5-focus-item {
+.v5-focus-group > .v5-focus-item,
+.v5-project-grid > .v5-project-card,
+.v5-interest-grid > .v5-interest-card,
+.v5-intern-grid > .v5-intern-card,
+.v5-campus-grid > .v5-campus-card,
+.v5-tool-grid > .v5-tool-card,
+.fin-index-strip > .fin-index-card,
+.fin-quote-grid > .fin-quote,
+.fin-product-grid > .fin-product,
+.biz-highlight-row > .biz-highlight,
+.biz-plan-grid > .biz-plan-card,
+.biz-capability-grid > .biz-capability-card {
   transition: background 0.22s var(--ease), box-shadow 0.22s var(--ease),
               filter 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms,
               transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
+
 @media (hover: hover) and (pointer: fine) {
-  .v5-focus-group:has(.v5-focus-item:hover) .v5-focus-item:not(:hover) {
-    filter: blur(6px);
-    opacity: 0.55;
+  .v5-focus-group:has(> .v5-focus-item:hover) > .v5-focus-item:not(:hover),
+  .v5-project-grid:has(> .v5-project-card:hover) > .v5-project-card:not(:hover),
+  .v5-interest-grid:has(> .v5-interest-card:hover) > .v5-interest-card:not(:hover),
+  .v5-intern-grid:has(> .v5-intern-card:hover) > .v5-intern-card:not(:hover),
+  .v5-campus-grid:has(> .v5-campus-card:hover) > .v5-campus-card:not(:hover),
+  .v5-tool-grid:has(> .v5-tool-card:hover) > .v5-tool-card:not(:hover),
+  .fin-index-strip:has(> .fin-index-card:hover) > .fin-index-card:not(:hover),
+  .fin-quote-grid:has(> .fin-quote:hover) > .fin-quote:not(:hover),
+  .fin-product-grid:has(> .fin-product:hover) > .fin-product:not(:hover),
+  .biz-highlight-row:has(> .biz-highlight:hover) > .biz-highlight:not(:hover),
+  .biz-plan-grid:has(> .biz-plan-card:hover) > .biz-plan-card:not(:hover),
+  .biz-capability-grid:has(> .biz-capability-card:hover) > .biz-capability-card:not(:hover) {
+    filter: blur(5px) saturate(0.72);
+    opacity: 0.52;
     transform: scale(0.985);
   }
-  .v5-focus-item:hover { transform: translateY(-6px) scale(1.01); }
+
+  .v5-focus-group > .v5-focus-item:hover,
+  .v5-project-grid > .v5-project-card:hover,
+  .v5-interest-grid > .v5-interest-card:hover,
+  .v5-intern-grid > .v5-intern-card:hover,
+  .v5-campus-grid > .v5-campus-card:hover,
+  .v5-tool-grid > .v5-tool-card:hover,
+  .biz-plan-grid > .biz-plan-card:hover,
+  .biz-capability-grid > .biz-capability-card:hover {
+    transform: translateY(-5px) scale(1.01);
+  }
 }
-.v5-focus-group:focus-within .v5-focus-item:not(:focus-within),
-.v5-focus-group.is-key-focus .v5-focus-item:not(.is-focus-current) {
-  filter: blur(6px);
-  opacity: 0.55;
+
+.v5-focus-group:focus-within > .v5-focus-item:not(:focus-within),
+.v5-project-grid:focus-within > .v5-project-card:not(:focus-within),
+.v5-interest-grid:focus-within > .v5-interest-card:not(:focus-within),
+.v5-intern-grid:focus-within > .v5-intern-card:not(:focus-within),
+.v5-campus-grid:focus-within > .v5-campus-card:not(:focus-within),
+.v5-tool-grid:focus-within > .v5-tool-card:not(:focus-within),
+.biz-plan-grid:focus-within > .biz-plan-card:not(:focus-within),
+.biz-capability-grid:focus-within > .biz-capability-card:not(:focus-within) {
+  filter: blur(5px) saturate(0.72);
+  opacity: 0.52;
 }
+
 @media (hover: none) {
-  .v5-focus-group .v5-focus-item { filter: none !important; opacity: 1 !important; transform: none; }
+  .v5-focus-group > .v5-focus-item,
+  .v5-project-grid > .v5-project-card,
+  .v5-interest-grid > .v5-interest-card,
+  .v5-intern-grid > .v5-intern-card,
+  .v5-campus-grid > .v5-campus-card,
+  .v5-tool-grid > .v5-tool-card,
+  .fin-index-strip > .fin-index-card,
+  .fin-quote-grid > .fin-quote,
+  .fin-product-grid > .fin-product,
+  .biz-highlight-row > .biz-highlight,
+  .biz-plan-grid > .biz-plan-card,
+  .biz-capability-grid > .biz-capability-card {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none;
+  }
 }
 
 /* ---------- P3-b · Glare Card（只作用于封面） ---------- */

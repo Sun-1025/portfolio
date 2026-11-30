@@ -50,10 +50,10 @@ export const SITE_TEXT = {
   business: {
     kicker: '06 / BUSINESS',
     title: '商务合作',
-    lead: '有明确的合作需求，欢迎直接发邮件沟通。',
+    lead: '从页面结构、视觉呈现到功能落地与部署上线，按你的业务范围一起梳理。',
     contactKicker: 'CONTACT / 联系',
     contactTitle: '先聊一聊你的想法。',
-    contactLead: '说明合作背景、目标与时间安排，我会尽快回复。',
+    contactLead: '先说明业务背景、目标用户、已有素材和期望上线时间；我会按范围整理方案、周期和报价。',
     mailCta: '发送邮件',
   },
 

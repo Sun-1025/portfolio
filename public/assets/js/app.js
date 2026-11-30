@@ -1,5 +1,5 @@
 import { initAiDock } from './ai-dock.js';
-import { SITE_TEXT } from './site-text.js?v=20261130-4';
+import { SITE_TEXT } from './site-text.js?v=20261130-5';
 
 /* 前台应用：数据加载 / 路由 / 视图 / 主题 / 留言 / 工具 */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -207,7 +207,7 @@ function marketItems() {
 function marketIndexStripHtml(items) {
   return (items || []).map((item, index) => {
     const pct = numberOrNull(item.changePct);
-    return `<div class="fin-index-card" style="--fin-color:var(--fin-${index + 1})">
+    return `<div class="fin-index-card v5-focus-item" style="--fin-color:var(--fin-${index + 1})">
       <span class="fin-index-name">${esc(item.name || '')}</span>
       <strong>${numberOrNull(item.close) === null ? '—' : Number(item.close).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
       <em class="${profitClass(pct)}">${percentText(pct)}</em>
@@ -218,7 +218,7 @@ function marketIndexStripHtml(items) {
 function marketQuoteHtml(items) {
   return (items || []).map((item, index) => {
     const pct = numberOrNull(item.changePct);
-    return `<div class="fin-quote ${profitClass(pct)}" style="--fin-color: var(--fin-${index + 1})">
+    return `<div class="fin-quote v5-focus-item ${profitClass(pct)}" style="--fin-color: var(--fin-${index + 1})">
       <span class="fin-quote-name">${esc(item.name || '')}</span>
       <strong>${numberOrNull(item.close) === null ? '—' : Number(item.close).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
       <span class="fin-quote-change">${percentText(pct)}</span>
@@ -244,7 +244,7 @@ function financeProductCard(product, compact = false, totalValue = null) {
         <span class="fin-product-meter-track"><i></i></span>
         <div class="fin-product-meter-caption"><span>市值覆盖本金</span><b>${coverage.toFixed(1)}%</b></div>
       </div>`;
-  return `<article class="fin-product${compact ? ' fin-product--compact' : ''}">
+  return `<article class="fin-product v5-focus-item${compact ? ' fin-product--compact' : ''}">
     <div class="fin-product-head">
       <span class="fin-kind">${esc(kind)}</span>
       <div><h3>${esc(product.name || '未命名理财')}</h3><p>${esc([product.code, product.market].filter(Boolean).join(' · ') || '持仓记录')}</p></div>
@@ -315,7 +315,7 @@ function financeSectionHtml() {
     <div class="fin-home-board">
       <div class="fin-home-chart">
         <div class="fin-board-head"><span>MARKET / 市场</span><span data-market-updated>${marketUpdatedText()}</span></div>
-        <div class="fin-index-strip" data-market-index-strip>${marketIndexStripHtml(marketItems())}</div>
+        <div class="fin-index-strip v5-focus-group" data-market-index-strip>${marketIndexStripHtml(marketItems())}</div>
         <div class="fin-chart" data-market-chart="home"><div class="fin-chart-loading">正在连接行情…</div></div>
       </div>
       <aside class="fin-home-side">
@@ -1038,7 +1038,7 @@ function renderHome() {
 
 /* ---------------- 实习 ---------------- */
 function renderInternship() {
-  const cards = (SITE_TEXT.internship.cards || []).map((card) => `<a class="v5-intern-card v5-intern-card--link reveal" href="${safeUrl(card.href)}" aria-label="${esc(card.title)}${esc(tx('common.separator', ''))}${esc(tx('internship.cardLink', ''))}">
+  const cards = (SITE_TEXT.internship.cards || []).map((card) => `<a class="v5-intern-card v5-intern-card--link v5-focus-item reveal" href="${safeUrl(card.href)}" aria-label="${esc(card.title)}${esc(tx('common.separator', ''))}${esc(tx('internship.cardLink', ''))}">
         <span class="v5-intern-no">${esc(card.no)}</span>
         <div>
           <span class="v5-timeline-meta">${esc(card.meta)}</span>
@@ -1056,7 +1056,7 @@ function renderInternship() {
     <p>${esc(tx('internship.lead', ''))}</p>
   </section>
   <section class="v5-section wrap">
-    <div class="v5-intern-grid">${cards}</div>
+    <div class="v5-intern-grid v5-focus-group">${cards}</div>
   </section>`;
 }
 
@@ -1087,9 +1087,9 @@ function renderExperience() {
   </section>
   ${campus.length ? `<section class="v5-section wrap">
     ${sectionHead(tx('experience.campusNo', '02.4 / CAMPUS'), tx('experience.campusTitle', '校园里的两张照片'), tx('experience.campusLead', ''))}
-    <div class="v5-campus-grid">${campus.map((item, index) => isLocked(item)
-      ? `<figure class="v5-campus-card v5-locked reveal"><div class="v5-lock-fallback"><span class="v5-lock-icon" aria-hidden="true">${LOCK}</span></div><figcaption><strong>${esc(item.title)}</strong><span>${esc(tx('common.privateNote', '该内容暂未公开'))}</span></figcaption></figure>`
-      : `<figure class="v5-campus-card reveal">
+    <div class="v5-campus-grid v5-focus-group">${campus.map((item, index) => isLocked(item)
+      ? `<figure class="v5-campus-card v5-locked v5-focus-item reveal"><div class="v5-lock-fallback"><span class="v5-lock-icon" aria-hidden="true">${LOCK}</span></div><figcaption><strong>${esc(item.title)}</strong><span>${esc(tx('common.privateNote', '该内容暂未公开'))}</span></figcaption></figure>`
+      : `<figure class="v5-campus-card v5-focus-item reveal">
       <a class="v5-campus-media" href="${safeUrl(item.image)}" target="_blank" rel="noopener" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(item.title)}">${imageFrame(item.image, item.alt, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></a>
       <figcaption><strong>${esc(item.title)}</strong><span>${esc(item.caption)}</span></figcaption>
     </figure>`).join('')}</div>
@@ -1491,7 +1491,7 @@ function toolIcon(id) {
 
 function toolCard(t) {
   if (isLocked(t)) {
-    return `<article class="v5-tool-card v5-locked reveal">
+    return `<article class="v5-tool-card v5-locked v5-focus-item reveal">
       <span class="v5-tool-icon"><span class="v5-lock-icon" aria-hidden="true">${LOCK}</span></span>
       <span class="v5-tool-body">
         <span class="v5-project-meta">${esc(tx('tools.cardTool', '工具'))}</span>
@@ -1500,7 +1500,7 @@ function toolCard(t) {
       </span>
     </article>`;
   }
-  return `<a class="v5-tool-card reveal" href="#/tools/${esc(t.id)}" data-tool-id="${esc(t.id)}">
+  return `<a class="v5-tool-card v5-focus-item reveal" href="#/tools/${esc(t.id)}" data-tool-id="${esc(t.id)}">
     <span class="v5-tool-icon">${toolIcon(t.id)}</span>
     <span class="v5-tool-body">
       <span class="v5-project-meta">${esc(t.category === 'convert' ? tx('tools.cardConvert', '转换') : tx('tools.cardQuery', '查询'))}</span>
@@ -1545,7 +1545,7 @@ function renderFinance() {
       <div class="fin-page-board">
         <div class="fin-board-head"><span>MARKET / 市场</span><span>30 个交易日 · 归一化走势</span></div>
         <div class="fin-chart fin-chart--large" data-market-chart="finance"><div class="fin-chart-loading">正在连接行情…</div></div>
-        <div class="fin-quote-grid" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
+        <div class="fin-quote-grid v5-focus-group" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
       </div>
       <aside class="fin-total">
         <span class="fin-side-kicker">PORTFOLIO / 当前持仓</span>
@@ -1563,7 +1563,7 @@ function renderFinance() {
     <div class="fin-block">
       ${sectionHead('HOLDINGS', '我的持仓', '耐心，会产生复利。')}
       ${products.length ? `<div class="fin-overview-board">${financeCurveHtml()}${financeAllocationHtml(products, summary.value)}</div>` : ''}
-      ${products.length ? `<div class="fin-product-grid">${products.map((product) => financeProductCard(product, false, summary.value)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
+      ${products.length ? `<div class="fin-product-grid v5-focus-group">${products.map((product) => financeProductCard(product, false, summary.value)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
       ${products.length ? '<p class="fin-product-footnote">按 2026-11-29 持仓截图录入；盈亏 = 当前市值 − 投入本金，持仓收益率 = 盈亏 / 投入本金。</p>' : ''}
     </div>
 
@@ -1639,7 +1639,7 @@ function bizPlanCard(plan) {
   const price = Number(plan.price);
   const priceText = Number.isFinite(price) && price > 0 ? price.toLocaleString('zh-CN') : esc(plan.price || '');
   const features = (plan.features || []).map((item) => `<li>${esc(item)}</li>`).join('');
-  return `<a class="biz-plan-card biz-plan-card--${esc(plan.id)}" href="#/business/${esc(plan.id)}" aria-label="查看${esc(plan.name || '')}方案">
+  return `<a class="biz-plan-card v5-focus-item biz-plan-card--${esc(plan.id)}" href="#/business/${esc(plan.id)}" aria-label="查看${esc(plan.name || '')}方案">
       <div class="biz-plan-head">
         ${bizIcon(plan.icon)}
         <div>
@@ -1708,12 +1708,12 @@ function renderBusinessDetail(plan) {
         </div>
         <section class="biz-detail-block">
           <span class="biz-detail-kicker">SCOPE / 核心功能</span>
-          <h2>这个方案能做什么</h2>
+          <h2>方案覆盖这些能力</h2>
           <ul class="biz-check-grid">${features}</ul>
         </section>
         <section class="biz-detail-block">
           <span class="biz-detail-kicker">DELIVERY / 交付清单</span>
-          <h2>从确认到上线，交付这些内容</h2>
+          <h2>交付清单与上线安排</h2>
           <ul class="biz-deliver-list">${deliverables}</ul>
         </section>
       </div>
@@ -1747,8 +1747,8 @@ function renderBusiness(id) {
     return renderBusinessDetail(plan);
   }
   const plans = businessPlans();
-  const highlights = (business.highlights || []).map((item, index) => `<div class="biz-highlight"><span>${String(index + 1).padStart(2, '0')}</span><div><strong>${esc(item.title || '')}</strong><p>${esc(item.desc || '')}</p></div></div>`).join('');
-  const capabilities = (business.capabilities || []).map((item) => `<div class="biz-capability-card">${bizIcon(item.icon || 'cube')}<div><strong>${esc(item.title || '')}</strong><span>${esc(item.desc || '')}</span></div></div>`).join('');
+  const highlights = (business.highlights || []).map((item, index) => `<div class="biz-highlight v5-focus-item"><span>${String(index + 1).padStart(2, '0')}</span><div><strong>${esc(item.title || '')}</strong><p>${esc(item.desc || '')}</p></div></div>`).join('');
+  const capabilities = (business.capabilities || []).map((item) => `<div class="biz-capability-card v5-focus-item">${bizIcon(item.icon || 'cube')}<div><strong>${esc(item.title || '')}</strong><span>${esc(item.desc || '')}</span></div></div>`).join('');
   return `
   <section class="v5-page-head wrap v5-business-head">
     ${backBar()}
@@ -1761,15 +1761,15 @@ function renderBusiness(id) {
     <p class="biz-hero-sub">${esc(business.subEn || '')}</p>
     <p class="biz-hero-lead">${esc(business.lead || '')}</p>
     <p class="biz-hero-extra">${esc(business.leadExtra || '')}</p>
-    <div class="biz-highlight-row">${highlights}</div>
+    <div class="biz-highlight-row v5-focus-group">${highlights}</div>
   </section>
-  <section class="v5-section wrap">
+  <section class="v5-section wrap v5-business-section">
     ${sectionHead(business.servicesKicker || 'SERVICES / 服务', business.servicesTitle || '服务方案', business.servicesLead || '')}
-    <div class="biz-plan-grid">${plans.map(bizPlanCard).join('')}</div>
+    <div class="biz-plan-grid v5-focus-group">${plans.map(bizPlanCard).join('')}</div>
   </section>
-  <section class="v5-section wrap">
+  <section class="v5-section wrap v5-business-section">
     ${sectionHead(business.capabilitiesKicker || 'WHAT YOU GET / 交付', business.capabilitiesTitle || '每一单都包含', business.capabilitiesLead || '')}
-    <div class="biz-capability-grid">${capabilities}</div>
+    <div class="biz-capability-grid v5-focus-group">${capabilities}</div>
   </section>
   <section class="v5-section wrap biz-contact-section">
     ${bizContactCard()}
@@ -1795,7 +1795,7 @@ function renderTools() {
     <div class="v5-tools-status"><span><i></i>${esc(tx('tools.statusReady', 'LOCAL ENGINE / READY'))}</span><span><span class="v5-count" data-count="${count}" data-tip="${esc(tx('tools.statusTip', '自建在线工具'))}" tabindex="0">${count}</span> ${esc(tx('tools.unit', '个'))}${esc(tx('tools.unitSuffix', '工具'))}</span><span>${esc(tx('tools.statusLocal', 'NO SERVER / NO UPLOAD'))}</span></div>
     ${toolsWorkbench(featured)}
     <div class="v5-tools-sub">${sectionHead(tx('tools.utilitiesKicker', '05.1 / UTILITIES'), tx('tools.utilitiesTitle', '常用的几个'), tx('tools.utilitiesLead', ''))}</div>
-    <div class="v5-tool-grid v5-tool-grid--five">${cards || `<p class="v5-empty">${esc(tx('tools.empty', '工具正在整理。'))}</p>`}</div>
+    <div class="v5-tool-grid v5-tool-grid--five v5-focus-group">${cards || `<p class="v5-empty">${esc(tx('tools.empty', '工具正在整理。'))}</p>`}</div>
   </section>`;
 }
 
