@@ -332,6 +332,7 @@ function jsonp(url) {
     window[callback] = (data) => { cleanup(); resolve(data); };
     const script = document.createElement('script');
     script.src = `${url}${url.includes('?') ? '&' : '?'}cb=${encodeURIComponent(callback)}`;
+    script.referrerPolicy = 'no-referrer';
     script.async = true;
     script.onerror = () => { cleanup(); reject(new Error('行情请求失败')); };
     document.head.appendChild(script);
