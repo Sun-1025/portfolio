@@ -204,6 +204,17 @@ function marketItems() {
   return publicItems(live && live.length ? live : MARKET_FALLBACK);
 }
 
+function marketIndexStripHtml(items) {
+  return (items || []).map((item, index) => {
+    const pct = numberOrNull(item.changePct);
+    return `<div class="fin-index-card" style="--fin-color:var(--fin-${index + 1})">
+      <span class="fin-index-name">${esc(item.name || '')}</span>
+      <strong>${numberOrNull(item.close) === null ? '—' : Number(item.close).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+      <em class="${profitClass(pct)}">${percentText(pct)}</em>
+    </div>`;
+  }).join('');
+}
+
 function marketQuoteHtml(items) {
   return (items || []).map((item, index) => {
     const pct = numberOrNull(item.changePct);
@@ -286,12 +297,22 @@ function financeNewsList() {
 }
 
 function financeSectionHtml() {
+  const summary = financeSummary();
   return `<section class="v5-section wrap v5-finance-section" aria-labelledby="home-finance-title">
     ${sectionHead(tx('home.financeNo', '03 / FINANCE'), tx('home.financeTitle', '理财'), tx('home.financeLead', '每天先看指数，再去详情里翻持仓。'), 'home-finance-title')}
-    <div class="fin-quote-grid fin-quote-grid--home" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
-    <div class="fin-home-quote-foot">
-      <span class="fin-market-stamp" data-market-updated>${marketUpdatedText()}</span>
-      <a class="fin-detail-link" href="#/finance">${esc(tx('home.financeMore', '查看理财详情'))} ${ARROW}</a>
+    <div class="fin-home-board">
+      <div class="fin-home-chart">
+        <div class="fin-board-head"><span>MARKET / 市场</span><span data-market-updated>${marketUpdatedText()}</span></div>
+        <div class="fin-index-strip" data-market-index-strip>${marketIndexStripHtml(marketItems())}</div>
+        <div class="fin-chart" data-market-chart="home"><div class="fin-chart-loading">正在连接行情…</div></div>
+      </div>
+      <aside class="fin-home-side">
+        <span class="fin-side-kicker">PORTFOLIO / 当前持仓</span>
+        <strong class="fin-side-value">${summary.counted ? moneyText(summary.value) : '待录入'}</strong>
+        <div class="fin-side-profit ${profitClass(summary.profit)}">${summary.counted ? `${signedMoneyText(summary.profit)} · ${percentText(summary.rate)}` : '录入持仓后显示盈亏'}</div>
+        <p>${summary.counted ? `${summary.counted} 只基金正在记录。完整持仓与收益明细在详情页。` : '基金与股票持仓会在这里汇总。'}</p>
+        <a class="fin-detail-link" href="#/finance">${esc(tx('home.financeMore', '查看理财详情'))} ${ARROW}</a>
+      </aside>
     </div>
   </section>`;
 }
@@ -479,6 +500,9 @@ function paintMarket(payload) {
   });
   $$('[data-market-quotes]').forEach((host) => {
     if (host.isConnected) host.innerHTML = marketQuoteHtml(items);
+  });
+  $$('[data-market-index-strip]').forEach((host) => {
+    if (host.isConnected) host.innerHTML = marketIndexStripHtml(items);
   });
   $$('[data-market-updated]').forEach((host) => {
     if (host.isConnected) host.textContent = payload && payload.updatedAt ? `行情更新 · ${new Date(payload.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : marketUpdatedText();

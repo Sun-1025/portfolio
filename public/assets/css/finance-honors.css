@@ -84,6 +84,76 @@ html[data-theme="light"] .v5-honors-section {
   text-transform: none;
 }
 
+.fin-index-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.fin-index-card {
+  position: relative;
+  min-width: 0;
+  padding: 9px 10px 10px 20px;
+  overflow: hidden;
+  border: 0.5px solid var(--line);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--fin-color) 8%, transparent), transparent 62%),
+    var(--glass-tint);
+}
+
+.fin-index-card::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fin-color);
+  transform: translateY(-50%);
+}
+
+.fin-index-name {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-index-card strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: clamp(12px, 1.15vw, 15px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-index-card em {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-index-card em.is-up { color: var(--fin-up); }
+.fin-index-card em.is-down { color: var(--fin-down); }
+.fin-index-card em.is-flat { color: var(--muted); }
+
+.fin-home-chart .fin-chart-legend { display: none; }
+
 .fin-chart {
   position: relative;
   min-height: 240px;
@@ -1037,6 +1107,7 @@ html[data-theme="light"] .v5-honors-section {
 /* ---------- 响应式 ---------- */
 @media (max-width: 1120px) {
   .fin-quote-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fin-index-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 860px) {
@@ -1058,6 +1129,7 @@ html[data-theme="light"] .v5-honors-section {
 
 @media (max-width: 620px) {
   .fin-quote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fin-index-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fin-product-grid { grid-template-columns: 1fr; }
   .fin-product-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fin-allocation-legend { grid-template-columns: 1fr; }
