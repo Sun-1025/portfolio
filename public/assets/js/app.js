@@ -1560,28 +1560,205 @@ function renderFinance() {
   </section>`;
 }
 
-function renderBusiness() {
+/* ---------------- 商务合作 ---------------- */
+function businessConfig() {
+  const data = state.data.business || {};
+  return Object.assign({
+    kicker: tx('business.kicker', '06 / BUSINESS'),
+    title: tx('business.title', '商务合作'),
+    lead: tx('business.lead', '有明确的合作需求，欢迎直接沟通。'),
+    plans: [],
+    capabilities: [],
+    highlights: [],
+    values: []
+  }, data);
+}
+
+function businessPlans() {
+  return (businessConfig().plans || []).slice();
+}
+
+function businessPlan(id) {
+  return businessPlans().find((plan) => plan && plan.id === id) || null;
+}
+
+function bizPhoneText(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length === 11 ? `${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}` : digits;
+}
+
+function bizContactInfo() {
+  const business = businessConfig();
   const contacts = (state.data.home && state.data.home.contacts) || [];
-  const email = contacts.find((c) => (c.label || '').includes('邮箱') && !isLocked(c));
-  const emailValue = (email && email.value) || tx('home.emailFallback', '');
-  const emailHref = email && email.url ? safeUrl(email.url) : (emailValue ? `mailto:${emailValue}` : '');
+  const mailContact = contacts.find((c) => (c.label || '').includes('邮箱') && !isLocked(c));
+  const email = String(business.email || (mailContact && mailContact.value) || '').trim();
+  const emailHref = email ? safeUrl(`mailto:${email}`) : '';
+  const phone = String(business.phone || '').replace(/[^\d+]/g, '');
+  return { phone, phoneText: bizPhoneText(phone), phoneHref: phone ? `tel:${phone}` : '', email, emailHref };
+}
+
+function bizContactActions() {
+  const info = bizContactInfo();
+  if (!info.phoneHref && !info.emailHref) return '';
+  return `<div class="biz-contact-actions">
+      ${info.phoneHref ? `<a class="v5-btn v5-btn--primary" href="${info.phoneHref}">电话咨询 ${ARROW}</a>` : ''}
+      ${info.emailHref ? `<a class="v5-btn" href="${info.emailHref}">发送邮件 ${ARROW}</a>` : ''}
+    </div>`;
+}
+
+function bizIcon(name, extra = '') {
+  const stroke = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
+  const paths = {
+    browser: `<rect x="5" y="6" width="22" height="20" rx="3" ${stroke}/><path d="M5 11h22M8.5 8.7h.01M11.5 8.7h.01" ${stroke}/>`,
+    stack: `<ellipse cx="16" cy="8.5" rx="8.5" ry="3.2" ${stroke}/><path d="M7.5 8.5v7c0 1.8 3.8 3.2 8.5 3.2s8.5-1.4 8.5-3.2v-7M7.5 15.5v7c0 1.8 3.8 3.2 8.5 3.2s8.5-1.4 8.5-3.2v-7" ${stroke}/>`,
+    cube: `<path d="M16 4.5 26 10v12L16 27.5 6 22V10L16 4.5Z" ${stroke}/><path d="m6 10 10 5.5L26 10M16 15.5v12" ${stroke}/>`,
+    responsive: `<rect x="4" y="6" width="18" height="13" rx="2" ${stroke}/><rect x="12" y="14" width="15" height="12" rx="2" ${stroke}/><path d="M17.5 26h4" ${stroke}/>`,
+    admin: `<ellipse cx="16" cy="8" rx="7.5" ry="3" ${stroke}/><path d="M8.5 8v8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V8M8.5 16v8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-8" ${stroke}/>`,
+    image: `<rect x="5" y="6" width="22" height="20" rx="3" ${stroke}/><circle cx="12" cy="13" r="2.4" ${stroke}/><path d="m6 24 7-7 4 4 3-3 6 6" ${stroke}/>`,
+    code: `<path d="m11 8-7 8 7 8M21 8l7 8-7 8M18 6l-4 20" ${stroke}/>`
+  };
+  const path = paths[name] || paths.cube;
+  return `<span class="biz-icon ${esc(extra)}" aria-hidden="true"><svg viewBox="0 0 32 32">${path}</svg></span>`;
+}
+
+function bizPlanCard(plan) {
+  const price = Number(plan.price);
+  const priceText = Number.isFinite(price) && price > 0 ? price.toLocaleString('zh-CN') : esc(plan.price || '');
+  const features = (plan.features || []).map((item) => `<li>${esc(item)}</li>`).join('');
+  return `<a class="biz-plan-card biz-plan-card--${esc(plan.id)}" href="#/business/${esc(plan.id)}" aria-label="查看${esc(plan.name || '')}方案">
+      <div class="biz-plan-head">
+        ${bizIcon(plan.icon)}
+        <div>
+          <span class="biz-plan-code">${esc(plan.no || '')} / ${esc(plan.code || '')}</span>
+          <h2>${esc(plan.name || '')}</h2>
+          <p>${esc(plan.summary || '')}</p>
+        </div>
+      </div>
+      <div class="biz-plan-price"><strong>${priceText}</strong><span>${esc(plan.priceNote || '元起')}</span></div>
+      <ul class="biz-plan-list">${features}</ul>
+      <span class="biz-plan-link"><span>查看方案</span>${ARROW}</span>
+    </a>`;
+}
+
+function bizContactCard() {
+  const business = businessConfig();
+  const info = bizContactInfo();
+  const values = (business.values || []).map((value) => `<span>${esc(value)}</span>`).join('');
+  return `<div class="v5-detail-side biz-contact-card biz-contact-card--wide">
+    <div class="biz-contact-copy">
+      <span class="v5-kicker">${esc(business.contactKicker || 'CONTACT / 商务对接')}</span>
+      <h2>${esc(business.contactTitle || '有明确需求，直接聊。')}</h2>
+      <p>${esc(business.contactLead || '说明合作背景、目标与时间安排，我会尽快回复。')}</p>
+      <div class="biz-contact-person">
+        <strong>${esc(business.contactName || '')}</strong>
+        <span>${esc(business.contactRole || '')}</span>
+        ${info.phoneHref ? `<a class="biz-contact-phone" href="${info.phoneHref}">${esc(info.phoneText)}</a>` : ''}
+        ${business.contactNote ? `<em>${esc(business.contactNote)}</em>` : ''}
+      </div>
+    </div>
+    <div class="biz-contact-side">
+      ${bizContactActions()}
+      ${info.emailHref ? `<a class="biz-contact-email" href="${info.emailHref}">${esc(info.email)}</a>` : ''}
+      <p class="biz-contact-motto">${esc(business.motto || '')}</p>
+      <div class="biz-contact-values">${values}</div>
+    </div>
+  </div>`;
+}
+
+function renderBusinessDetail(plan) {
+  const business = businessConfig();
+  const info = bizContactInfo();
+  const price = Number(plan.price);
+  const priceText = Number.isFinite(price) && price > 0 ? price.toLocaleString('zh-CN') : esc(plan.price || '');
+  const features = (plan.features || []).map((item) => `<li><span aria-hidden="true">✓</span>${esc(item)}</li>`).join('');
+  const deliverables = (plan.deliverables || []).map((item, index) => `<li><span>${String(index + 1).padStart(2, '0')}</span>${esc(item)}</li>`).join('');
+  return `
+  <section class="v5-page-head wrap v5-business-head biz-plan-hero">
+    ${backBar({ href: '#/business', label: '返回商务合作' })}
+    <div class="biz-plan-title-row">
+      ${bizIcon(plan.icon, 'biz-icon--lg')}
+      <div class="biz-plan-title-copy">
+        <span class="v5-kicker">PLAN / ${esc(plan.no || '')} — ${esc(plan.code || '')}</span>
+        <h1>${esc(plan.name || '')}</h1>
+        <p class="biz-hero-lead">${esc(plan.summary || '')}</p>
+      </div>
+    </div>
+    <p class="biz-plan-intro">${esc(plan.intro || '')}</p>
+  </section>
+  <section class="v5-section wrap biz-plan-page">
+    <div class="biz-plan-detail-grid">
+      <div class="biz-plan-detail-main">
+        <div class="biz-plan-pricebar">
+          <strong>¥${priceText}</strong><span>${esc(plan.priceNote || '元起')}</span>
+          <em>${esc(plan.note || '')}</em>
+        </div>
+        <section class="biz-detail-block">
+          <span class="biz-detail-kicker">SCOPE / 核心功能</span>
+          <h2>这个方案能做什么</h2>
+          <ul class="biz-check-grid">${features}</ul>
+        </section>
+        <section class="biz-detail-block">
+          <span class="biz-detail-kicker">DELIVERY / 交付清单</span>
+          <h2>从确认到上线，交付这些内容</h2>
+          <ul class="biz-deliver-list">${deliverables}</ul>
+        </section>
+      </div>
+      <aside class="v5-detail-side biz-plan-side">
+        <span class="v5-kicker">PLAN FACTS / 方案信息</span>
+        <dl class="biz-plan-facts">
+          <div><dt>起步价格</dt><dd>¥${priceText} <span>${esc(plan.priceNote || '元起')}</span></dd></div>
+          <div><dt>项目周期</dt><dd>${esc(plan.timeline || '按项目范围评估')}</dd></div>
+          <div><dt>适合场景</dt><dd>${esc(plan.bestFor || '')}</dd></div>
+          <div><dt>交付方式</dt><dd>源码交付 · 部署上线</dd></div>
+        </dl>
+        <div class="biz-plan-side-contact">
+          <span>${esc(business.contactRole || '商务对接')}</span>
+          <strong>${esc(business.contactName || '')}</strong>
+          ${info.phoneHref ? `<a href="${info.phoneHref}">${esc(info.phoneText)}</a>` : ''}
+          ${info.emailHref ? `<a href="${info.emailHref}">${esc(info.email)}</a>` : ''}
+        </div>
+        ${bizContactActions()}
+      </aside>
+    </div>
+  </section>`;
+}
+
+function renderBusiness(id) {
+  const business = businessConfig();
+  if (id) {
+    const plan = businessPlan(id);
+    if (!plan) {
+      return `<section class="v5-page-head wrap">${backBar({ href: '#/business', label: '返回商务合作' })}<span class="v5-kicker">PLAN / NOT FOUND</span><h1>这个方案不存在</h1><p>可以回到商务合作页查看全部方案。</p><div class="v5-actions"><a class="v5-btn v5-btn--primary" href="#/business">查看全部方案 ${ARROW}</a></div></section>`;
+    }
+    return renderBusinessDetail(plan);
+  }
+  const plans = businessPlans();
+  const highlights = (business.highlights || []).map((item, index) => `<div class="biz-highlight"><span>${String(index + 1).padStart(2, '0')}</span><div><strong>${esc(item.title || '')}</strong><p>${esc(item.desc || '')}</p></div></div>`).join('');
+  const capabilities = (business.capabilities || []).map((item) => `<div class="biz-capability-card">${bizIcon(item.icon || 'cube')}<div><strong>${esc(item.title || '')}</strong><span>${esc(item.desc || '')}</span></div></div>`).join('');
   return `
   <section class="v5-page-head wrap v5-business-head">
     ${backBar()}
-    <span class="v5-kicker">${esc(tx('business.kicker', '06 / BUSINESS'))}</span>
-    <h1>${esc(tx('business.title', '商务合作'))}</h1>
-    <p>${esc(tx('business.lead', '有明确的合作需求，欢迎直接发邮件沟通。'))}</p>
+    <div class="biz-hero-top">
+      <span class="v5-kicker">${esc(business.kicker || '06 / BUSINESS')}</span>
+      <span class="biz-hero-en">${esc(business.en || '')}</span>
+    </div>
+    <p class="biz-hero-tagline">${esc(business.tagline || '')}</p>
+    <h1>${esc(business.title || '商务合作')}</h1>
+    <p class="biz-hero-sub">${esc(business.subEn || '')}</p>
+    <p class="biz-hero-lead">${esc(business.lead || '')}</p>
+    <p class="biz-hero-extra">${esc(business.leadExtra || '')}</p>
+    <div class="biz-highlight-row">${highlights}</div>
   </section>
   <section class="v5-section wrap">
-    <div class="v5-detail-side biz-contact-card">
-      <span class="v5-kicker">${esc(tx('business.contactKicker', 'CONTACT / 联系'))}</span>
-      <h2>${esc(tx('business.contactTitle', '先聊一聊你的想法。'))}</h2>
-      <p>${esc(tx('business.contactLead', '说明合作背景、目标与时间安排，我会尽快回复。'))}</p>
-      <div class="biz-contact-actions">
-        ${emailHref ? `<a class="v5-btn v5-btn--primary" href="${emailHref}">${esc(tx('business.mailCta', '发送邮件'))} ${ARROW}</a>` : `<span class="v5-empty">${esc(tx('common.privateNote', '该内容暂未公开'))}</span>`}
-        ${emailValue ? `<a class="biz-contact-email" href="${emailHref}">${esc(emailValue)}</a>` : ''}
-      </div>
-    </div>
+    ${sectionHead(business.servicesKicker || 'SERVICES / 服务', business.servicesTitle || '服务方案', business.servicesLead || '')}
+    <div class="biz-plan-grid">${plans.map(bizPlanCard).join('')}</div>
+  </section>
+  <section class="v5-section wrap">
+    ${sectionHead(business.capabilitiesKicker || 'WHAT YOU GET / 交付', business.capabilitiesTitle || '每一单都包含', business.capabilitiesLead || '')}
+    <div class="biz-capability-grid">${capabilities}</div>
+  </section>
+  <section class="v5-section wrap biz-contact-section">
+    ${bizContactCard()}
   </section>`;
 }
 
@@ -1860,7 +2037,7 @@ function parseRoute() {
   if (parts[0] === 'work') return parts[1] ? { name: 'work', id: parts[1] } : { name: 'experience', id: null };
   if (parts[0] === 'tools') return { name: 'tools', id: parts[1] || null };
   if (parts[0] === 'finance') return { name: 'finance', id: null };
-  if (parts[0] === 'business') return { name: 'business', id: null };
+  if (parts[0] === 'business') return { name: 'business', id: parts[1] || null };
   return { name: 'home', id: null };
 }
 
@@ -1877,6 +2054,10 @@ async function render(scrollTop = false) {
   state.route = parseRoute();
   const view = $('#view');
   const titles = { home: tx('nav.home', ''), internship: tx('nav.internship', ''), experience: tx('nav.experience', ''), interest: tx('nav.interest', ''), work: tx('nav.work', ''), tools: tx('nav.tools', ''), business: tx('nav.business', '商务合作'), finance: tx('home.financeTitle', '理财') };
+  if (state.route.name === 'business' && state.route.id) {
+    const plan = businessPlan(state.route.id);
+    if (plan && plan.name) titles.business = plan.name;
+  }
   document.title = `${state.data.site.brand || tx('common.brandFallback', '')} · ${titles[state.route.name] || titles.home}`;
 
   const branch = (state.data.branches || []).find((b) => b.id === state.route.name);
@@ -1889,7 +2070,7 @@ async function render(scrollTop = false) {
   else if (state.route.name === 'tools' && state.route.id) html = await renderTool(state.route.id);
   else if (state.route.name === 'tools') html = renderTools();
   else if (state.route.name === 'finance') html = renderFinance();
-  else if (state.route.name === 'business') html = renderBusiness();
+  else if (state.route.name === 'business') html = renderBusiness(state.route.id);
   else html = renderHome();
 
   view.innerHTML = html;
