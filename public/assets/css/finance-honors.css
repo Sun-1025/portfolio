@@ -503,8 +503,25 @@ html[data-theme="light"] .v5-honors-section {
 
 .fin-page-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.58fr);
+  gap: 0;
+  overflow: hidden;
+  border: 0.5px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--glass-tint);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge), var(--shadow-soft);
+}
+
+.fin-page-grid > .fin-page-board,
+.fin-page-grid > .fin-total {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.fin-page-grid > .fin-total {
+  border-left: 0.5px solid var(--line);
 }
 
 .fin-page-board,
@@ -795,8 +812,10 @@ html[data-theme="light"] .v5-honors-section {
 }
 
 .fin-overview-board {
-  max-width: 980px;
-  margin: 0 auto 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.78fr);
+  max-width: none;
+  margin: 0 0 18px;
   overflow: hidden;
   border: 0.5px solid var(--line);
   border-radius: var(--radius);
@@ -821,7 +840,7 @@ html[data-theme="light"] .v5-honors-section {
 }
 
 .fin-overview-board .fin-allocation {
-  border-top: 0.5px solid var(--line);
+  border-left: 0.5px solid var(--line);
 }
 
 /* ---------- 产品卡 ---------- */
@@ -1257,6 +1276,15 @@ html[data-theme="light"] .v5-honors-section {
 @media (max-width: 860px) {
   .fin-home-board,
   .fin-page-grid { grid-template-columns: 1fr; }
+  .fin-page-grid > .fin-total {
+    border-top: 0.5px solid var(--line);
+    border-left: 0;
+  }
+  .fin-overview-board { grid-template-columns: 1fr; }
+  .fin-overview-board .fin-allocation {
+    border-top: 0.5px solid var(--line);
+    border-left: 0;
+  }
   .fin-home-side {
     border-top: 0.5px solid var(--line);
     border-left: 0;
