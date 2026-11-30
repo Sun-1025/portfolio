@@ -1118,6 +1118,7 @@ html[data-theme="light"] .v5-honors-section {
     border-left: 0;
   }
   .fin-home-side .fin-side-products { display: none; }
+  .fin-home-chart .fin-chart { min-height: 0; }
   .fin-chart,
   .fin-chart--large { min-height: 230px; }
   .v5-honor-slide {
