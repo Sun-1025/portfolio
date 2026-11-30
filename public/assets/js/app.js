@@ -290,7 +290,7 @@ function financeCurveHtml() {
       <span>2025-12-31 — 2026-11-29</span>
     </div>
     <div class="fin-curve-frame">
-      <img src="assets/finance/portfolio-curve-2.png" alt="2025-12-31 至 2026-11-29 收益走势曲线" loading="lazy" decoding="async">
+      <img src="/assets/finance/portfolio-curve-2.png" alt="2025-12-31 至 2026-11-29 收益走势曲线" width="1320" height="689" loading="eager" decoding="async" fetchpriority="high">
     </div>
   </div>`;
 }
