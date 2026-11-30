@@ -189,7 +189,7 @@ function financeSummary() {
   return { products, cost, value, profit, rate, counted };
 }
 
-/* 行情快照：用于接口不可用时的兜底。真实日线由东方财富 JSONP 在页面加载后补入。 */
+/* 行情快照：接口不可用时的兜底。真实日线与页面加载后的实时数据会覆盖，但图表始终使用预置的 30 日曲线。 */
 const MARKET_FALLBACK = [
   { id: 'sse', name: '上证指数', symbol: '000001', secid: '1.000001', close: 3606.49, change: 129.61, changePct: 3.73, order: 0 },
   { id: 'csi300', name: '沪深300', symbol: '000300', secid: '1.000300', close: 4063.06, change: 162.51, changePct: 4.17, order: 1 },
@@ -496,19 +496,30 @@ function lineChartSvg(series) {
   return `<div class="fin-chart-frame"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="近 30 个交易日指数相对走势">${grid}${dateLabels}${lines}</svg><div class="fin-chart-legend">${legend}</div></div>`;
 }
 
-function barChartHtml(items) {
-  const max = Math.max(...items.map((item) => Math.abs(numberOrNull(item.changePct) || 0)), 1);
-  return `<div class="fin-bars">${items.map((item, index) => {
-    const pct = numberOrNull(item.changePct) || 0;
-    return `<div class="fin-bar-row"><span>${esc(item.name || '')}</span><div class="fin-bar-track"><i class="fin-bar-fill fin-bar-fill--${index + 1}" style="width:${Math.min(100, Math.abs(pct) / max * 100).toFixed(1)}%"></i></div><b class="${profitClass(pct)}">${percentText(pct)}</b></div>`;
-  }).join('')}</div>`;
+const MARKET_CHART_IDS = ['sse', 'star50', 'dow'];
+
+function marketSparkSeries(items) {
+  const byId = new Map((items || []).map((item) => [item.id, item]));
+  return MARKET_CHART_IDS.map((id) => byId.get(id)).filter((item) => item && Array.isArray(item.spark) && item.spark.length).map((item) => ({
+    id: item.id,
+    name: item.name,
+    points: item.spark.map((point) => ({ date: String(point.date || ''), close: numberOrNull(point.close) })).filter((point) => point.date && point.close !== null),
+  })).filter((item) => item.points.length);
+}
+
+function marketChartSeries(items, liveSeries) {
+  const fallback = marketSparkSeries(items);
+  const liveById = new Map((liveSeries || []).map((item) => [item.id, item]));
+  const selected = MARKET_CHART_IDS.map((id) => liveById.get(id) || fallback.find((item) => item.id === id)).filter((item) => item && item.points && item.points.length);
+  return selected.length ? selected : (liveSeries || []).filter((item) => item.points && item.points.length).slice(0, 3);
 }
 
 function paintMarket(payload) {
   const hosts = $$('[data-market-chart]');
-  const items = (payload && payload.indices) || marketItems();
-  const series = (payload && payload.series) || [];
-  const chart = series.length ? lineChartSvg(series) : barChartHtml(items);
+  const fallbackItems = marketItems();
+  const items = (payload && payload.indices) || fallbackItems;
+  const series = marketChartSeries(fallbackItems, (payload && payload.series) || []);
+  const chart = series.length ? lineChartSvg(series) : '<div class="fin-chart-empty">走势数据暂不可用</div>';
   hosts.forEach((host) => {
     if (!host.isConnected) return;
     host.innerHTML = chart;
@@ -529,10 +540,13 @@ function initMarketCharts(root) {
   const quoteHosts = $$('[data-market-quotes]', root || document);
   if (!hosts.length && !quoteHosts.length) return;
   const start = () => {
+    const fallbackItems = marketItems();
+    const fallbackSeries = marketSparkSeries(fallbackItems);
+    if (hosts.length && fallbackSeries.length) paintMarket({ indices: fallbackItems, series: fallbackSeries, updatedAt: null });
     loadMarketData().then((payload) => {
       if (hosts.some((host) => host.isConnected) || quoteHosts.some((host) => host.isConnected)) paintMarket(payload);
     }).catch(() => {
-      hosts.forEach((host) => { if (host.isConnected && !host.querySelector('svg')) host.innerHTML = barChartHtml(marketItems()); });
+      if (hosts.length && fallbackSeries.length) paintMarket({ indices: fallbackItems, series: fallbackSeries, updatedAt: null });
     });
   };
   if (hosts.length && 'IntersectionObserver' in window) {
