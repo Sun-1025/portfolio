@@ -44,6 +44,17 @@ export const SITE_TEXT = {
     interest: '兴趣',
     work: '项目',
     tools: '工具箱',
+    business: '商务合作',
+  },
+
+  business: {
+    kicker: '06 / BUSINESS',
+    title: '商务合作',
+    lead: '有明确的合作需求，欢迎直接发邮件沟通。',
+    contactKicker: 'CONTACT / 联系',
+    contactTitle: '先聊一聊你的想法。',
+    contactLead: '说明合作背景、目标与时间安排，我会尽快回复。',
+    mailCta: '发送邮件',
   },
 
   project: {

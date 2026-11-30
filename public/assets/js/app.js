@@ -1560,6 +1560,31 @@ function renderFinance() {
   </section>`;
 }
 
+function renderBusiness() {
+  const contacts = (state.data.home && state.data.home.contacts) || [];
+  const email = contacts.find((c) => (c.label || '').includes('邮箱') && !isLocked(c));
+  const emailValue = (email && email.value) || tx('home.emailFallback', '');
+  const emailHref = email && email.url ? safeUrl(email.url) : (emailValue ? `mailto:${emailValue}` : '');
+  return `
+  <section class="v5-page-head wrap v5-business-head">
+    ${backBar()}
+    <span class="v5-kicker">${esc(tx('business.kicker', '06 / BUSINESS'))}</span>
+    <h1>${esc(tx('business.title', '商务合作'))}</h1>
+    <p>${esc(tx('business.lead', '有明确的合作需求，欢迎直接发邮件沟通。'))}</p>
+  </section>
+  <section class="v5-section wrap">
+    <div class="v5-detail-side biz-contact-card">
+      <span class="v5-kicker">${esc(tx('business.contactKicker', 'CONTACT / 联系'))}</span>
+      <h2>${esc(tx('business.contactTitle', '先聊一聊你的想法。'))}</h2>
+      <p>${esc(tx('business.contactLead', '说明合作背景、目标与时间安排，我会尽快回复。'))}</p>
+      <div class="biz-contact-actions">
+        ${emailHref ? `<a class="v5-btn v5-btn--primary" href="${emailHref}">${esc(tx('business.mailCta', '发送邮件'))} ${ARROW}</a>` : `<span class="v5-empty">${esc(tx('common.privateNote', '该内容暂未公开'))}</span>`}
+        ${emailValue ? `<a class="biz-contact-email" href="${emailHref}">${esc(emailValue)}</a>` : ''}
+      </div>
+    </div>
+  </section>`;
+}
+
 function renderTools() {
   const tools = state.data.tools || {};
   const list = toolModules();
@@ -1835,6 +1860,7 @@ function parseRoute() {
   if (parts[0] === 'work') return parts[1] ? { name: 'work', id: parts[1] } : { name: 'experience', id: null };
   if (parts[0] === 'tools') return { name: 'tools', id: parts[1] || null };
   if (parts[0] === 'finance') return { name: 'finance', id: null };
+  if (parts[0] === 'business') return { name: 'business', id: null };
   return { name: 'home', id: null };
 }
 
@@ -1850,7 +1876,7 @@ function renderClosedBranch(branch) {
 async function render(scrollTop = false) {
   state.route = parseRoute();
   const view = $('#view');
-  const titles = { home: tx('nav.home', ''), internship: tx('nav.internship', ''), experience: tx('nav.experience', ''), interest: tx('nav.interest', ''), work: tx('nav.work', ''), tools: tx('nav.tools', ''), finance: tx('home.financeTitle', '理财') };
+  const titles = { home: tx('nav.home', ''), internship: tx('nav.internship', ''), experience: tx('nav.experience', ''), interest: tx('nav.interest', ''), work: tx('nav.work', ''), tools: tx('nav.tools', ''), business: tx('nav.business', '商务合作'), finance: tx('home.financeTitle', '理财') };
   document.title = `${state.data.site.brand || tx('common.brandFallback', '')} · ${titles[state.route.name] || titles.home}`;
 
   const branch = (state.data.branches || []).find((b) => b.id === state.route.name);
@@ -1863,6 +1889,7 @@ async function render(scrollTop = false) {
   else if (state.route.name === 'tools' && state.route.id) html = await renderTool(state.route.id);
   else if (state.route.name === 'tools') html = renderTools();
   else if (state.route.name === 'finance') html = renderFinance();
+  else if (state.route.name === 'business') html = renderBusiness();
   else html = renderHome();
 
   view.innerHTML = html;
