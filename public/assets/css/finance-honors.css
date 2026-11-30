@@ -813,7 +813,7 @@ html[data-theme="light"] .v5-honors-section {
 
 .fin-overview-board {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.78fr);
+  grid-template-columns: 1fr;
   max-width: none;
   margin: 0 0 18px;
   overflow: hidden;
@@ -840,7 +840,8 @@ html[data-theme="light"] .v5-honors-section {
 }
 
 .fin-overview-board .fin-allocation {
-  border-left: 0.5px solid var(--line);
+  border-top: 0.5px solid var(--line);
+  border-left: 0;
 }
 
 /* ---------- 产品卡 ---------- */
