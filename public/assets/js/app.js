@@ -283,6 +283,18 @@ function financeAllocationHtml(products, totalValue) {
   </div>`;
 }
 
+function financeCurveHtml() {
+  return `<div class="fin-curve-board">
+    <div class="fin-curve-head">
+      <span>PERFORMANCE / 收益曲线</span>
+      <span>2025-12-31 — 2026-11-29</span>
+    </div>
+    <div class="fin-curve-frame">
+      <img src="assets/finance/portfolio-curve-2.png" alt="2025-12-31 至 2026-11-29 收益走势曲线" loading="lazy" decoding="async">
+    </div>
+  </div>`;
+}
+
 function financeNewsList() {
   const news = publicItems((state.data.finance && state.data.finance.news) || []);
   if (!news.length) return `<p class="fin-empty-line">新闻整理中。</p>`;
@@ -299,7 +311,7 @@ function financeNewsList() {
 function financeSectionHtml() {
   const summary = financeSummary();
   return `<section class="v5-section wrap v5-finance-section" aria-labelledby="home-finance-title">
-    ${sectionHead(tx('home.financeNo', '03 / FINANCE'), tx('home.financeTitle', '理财'), tx('home.financeLead', '每天先看指数，再去详情里翻持仓。'), 'home-finance-title')}
+    ${sectionHead(tx('home.financeNo', '03 / FINANCE'), tx('home.financeTitle', '理财'), tx('home.financeLead', '不要羡慕任何人，想要什么自己争取。'), 'home-finance-title')}
     <div class="fin-home-board">
       <div class="fin-home-chart">
         <div class="fin-board-head"><span>MARKET / 市场</span><span data-market-updated>${marketUpdatedText()}</span></div>
@@ -310,7 +322,7 @@ function financeSectionHtml() {
         <span class="fin-side-kicker">PORTFOLIO / 当前持仓</span>
         <strong class="fin-side-value">${summary.counted ? moneyText(summary.value) : '待录入'}</strong>
         <div class="fin-side-profit ${profitClass(summary.profit)}">${summary.counted ? `${signedMoneyText(summary.profit)} · ${percentText(summary.rate)}` : '录入持仓后显示盈亏'}</div>
-        <p>${summary.counted ? `${summary.counted} 只基金正在记录。完整持仓与收益明细在详情页。` : '基金与股票持仓会在这里汇总。'}</p>
+        <p>我们在基金投资中赚的每一分钱，说白了，都是自己认知的投影；持续学习，是为了账户收益，也为了迭代更高版本的自己。</p>
         <a class="fin-detail-link" href="#/finance">${esc(tx('home.financeMore', '查看理财详情'))} ${ARROW}</a>
       </aside>
     </div>
@@ -318,24 +330,27 @@ function financeSectionHtml() {
 }
 
 /* ---------------- 荣誉证书 ---------------- */
+const HONORS_PRIVATE = true;
+
 function honorItems() {
   return publicItems(state.data.honors || []);
 }
 
 function honorsSectionHtml() {
   const items = honorItems();
-  if (!items.length) {
+  const head = sectionHead(tx('home.honorsNo', '06 / HONORS'), tx('home.honorsTitle', '成名之路'), tx('home.honorsLead', '没有一夜长大的树，也没有一步通天的路。'), 'home-honors-title');
+  if (HONORS_PRIVATE || !items.length) {
     return `<section class="v5-section wrap v5-honors-section" aria-labelledby="home-honors-title">
-      ${sectionHead(tx('home.honorsNo', '06 / HONORS'), tx('home.honorsTitle', '荣誉证书'), tx('home.honorsLead', '把走过的路，一张张收好。'), 'home-honors-title')}
-      <div class="v5-honor-empty">
-        <span>HONORS / 证书墙</span>
-        <strong>${esc(tx('home.honorEmpty', '证书墙正在整理，整理好后会按顺序自动轮播。'))}</strong>
-        <p>一张一张收好，也一步一步向前。</p>
+      ${head}
+      <div class="v5-honor-empty v5-honor-empty--private">
+        <span>HONORS / 私密收藏</span>
+        <strong><span class="v5-honor-lock" aria-hidden="true">${LOCK}</span>证书墙已设为私密</strong>
+        <p>仅自己可见，暂不公开。</p>
       </div>
     </section>`;
   }
   return `<section class="v5-section wrap v5-honors-section" aria-labelledby="home-honors-title">
-    ${sectionHead(tx('home.honorsNo', '06 / HONORS'), tx('home.honorsTitle', '荣誉证书'), tx('home.honorsLead', '把走过的路，一张张收好。'), 'home-honors-title')}
+    ${head}
     <div class="v5-honor-shell" data-honor-carousel>
       <div class="v5-honor-viewport">
         <div class="v5-honor-track" data-honor-track>
@@ -1532,14 +1547,15 @@ function renderFinance() {
     </div>
 
     <div class="fin-block">
-      ${sectionHead('HOLDINGS', '我的持仓', '基金、股票和现金都放在同一张账本里。')}
+      ${sectionHead('HOLDINGS', '我的持仓', '耐心，会产生复利。')}
+      ${products.length ? financeCurveHtml() : ''}
       ${products.length ? financeAllocationHtml(products, summary.value) : ''}
       ${products.length ? `<div class="fin-product-grid">${products.map((product) => financeProductCard(product, false, summary.value)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
       ${products.length ? '<p class="fin-product-footnote">按 2026-11-29 持仓截图录入；盈亏 = 当前市值 − 投入本金，持仓收益率 = 盈亏 / 投入本金。</p>' : ''}
     </div>
 
     <div class="fin-block">
-      ${sectionHead('MARKET NEWS', '股市新闻', '只保留值得点开的几条，不做信息流。')}
+      ${sectionHead('MARKET NEWS', '股市新闻', '没有不劳而获，更不会有坐享其成；如果比别人贪心，就要比别人更用心。一定要努力，别忘了那些大雨磅礴没有伞的日子。')}
       ${financeNewsList()}
     </div>
   </section>`;

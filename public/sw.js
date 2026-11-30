@@ -1,6 +1,6 @@
 /* Offline shell for the local-only tools.
    Version bump is required whenever the cached tool assets change. */
-const CACHE = 'szh-t1-m1-v53';
+const CACHE = 'szh-t1-m1-v55';
 const CORE = [
   '/',
   '/index.html',
@@ -11,11 +11,11 @@ const CORE = [
   '/assets/css/app-v5.css?v=20261128-5',
   '/assets/css/app-v6.css?v=20261128-5',
   '/assets/css/app-v7.css?v=20261128-14',
-  '/assets/css/finance-honors.css?v=20261130-7',
+  '/assets/css/finance-honors.css?v=20261130-8',
   '/assets/favicon.svg',
   '/assets/js/app.js?v=20261128-5',
-  '/assets/js/app-20261130-7.js',
-  '/assets/js/site-text.js?v=20261130-2',
+  '/assets/js/app-20261130-9.js',
+  '/assets/js/site-text.js?v=20261130-3',
   '/assets/js/ai-dock.js',
   '/assets/js/backtop.js',
   '/assets/js/pointer-bus.js',
@@ -116,6 +116,8 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+
 
 
 
