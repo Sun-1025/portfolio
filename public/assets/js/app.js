@@ -1,5 +1,5 @@
 import { initAiDock } from './ai-dock.js';
-import { SITE_TEXT } from './site-text.js?v=20261130-1';
+import { SITE_TEXT } from './site-text.js?v=20261130-2';
 
 /* 前台应用：数据加载 / 路由 / 视图 / 主题 / 留言 / 工具 */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -143,7 +143,7 @@ function productStats(product) {
   const marketValue = value !== null && value > 0 ? value : (shares !== null && price !== null ? shares * price : null);
   const hasData = (cost !== null && cost > 0) || (marketValue !== null && marketValue > 0) || (shares !== null && shares > 0) || (price !== null && price > 0);
   const profit = hasData && cost !== null && marketValue !== null ? marketValue - cost : null;
-  const rate = cost && profit !== null ? profit / cost : null;
+  const rate = cost && profit !== null ? profit / cost * 100 : null;
   return { cost, value: marketValue, profit, rate, hasData };
 }
 
@@ -185,7 +185,7 @@ function financeSummary() {
     if (stats.value !== null) value += stats.value;
   });
   const profit = counted ? value - cost : null;
-  const rate = counted && cost ? profit / cost : null;
+  const rate = counted && cost ? profit / cost * 100 : null;
   return { products, cost, value, profit, rate, counted };
 }
 
@@ -222,26 +222,54 @@ function marketUpdatedText() {
   return `行情更新 · ${label.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}`;
 }
 
-function financeProductCard(product, compact = false) {
+function financeProductCard(product, compact = false, totalValue = null) {
   const stats = productStats(product);
   const kind = product.kind === 'stock' ? '股票' : product.kind === 'cash' ? '现金' : '基金';
-  const chart = product.chartImage
-    ? `<div class="fin-return-image">${imageFrame(product.chartImage, product.chartCaption || `${product.name || ''}收益曲线`, { loading: 'lazy', full: true })}</div>`
-    : `<div class="fin-return-empty"><span>RETURN / 收益曲线</span><svg viewBox="0 0 420 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 78 C40 72 58 48 92 58 S150 82 180 54 226 42 258 64 304 38 338 44 380 20 416 28" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".35"/></svg><b>${esc(product.chartCaption || '收益截图待上传')}</b></div>`;
+  const coverage = stats.cost && stats.value !== null ? Math.max(0, Math.min(100, stats.value / stats.cost * 100)) : null;
+  const weight = totalValue && stats.value !== null ? stats.value / totalValue * 100 : null;
+  const meter = coverage === null
+    ? `<div class="fin-product-meter fin-product-meter--empty"><span class="fin-product-meter-track"><i></i></span><div class="fin-product-meter-caption"><span>市值覆盖本金</span><b>待录入</b></div></div>`
+    : `<div class="fin-product-meter ${profitClass(stats.profit)}" style="--coverage:${coverage.toFixed(2)}%">
+        <span class="fin-product-meter-track"><i></i></span>
+        <div class="fin-product-meter-caption"><span>市值覆盖本金</span><b>${coverage.toFixed(1)}%</b></div>
+      </div>`;
   return `<article class="fin-product${compact ? ' fin-product--compact' : ''}">
     <div class="fin-product-head">
       <span class="fin-kind">${esc(kind)}</span>
       <div><h3>${esc(product.name || '未命名理财')}</h3><p>${esc([product.code, product.market].filter(Boolean).join(' · ') || '持仓记录')}</p></div>
       <span class="fin-product-pill ${profitClass(stats.profit)}">${stats.profit === null ? '待录入' : percentText(stats.rate)}</span>
     </div>
-    ${compact ? '' : chart}
+    ${compact ? '' : `<div class="fin-product-visual">${meter}${weight === null ? '' : `<span class="fin-product-weight">组合占比 ${weight.toFixed(1)}%</span>`}</div>`}
     <dl class="fin-product-stats">
       <div><dt>当前市值</dt><dd>${stats.hasData ? moneyText(stats.value, product.currency) : '待录入'}</dd></div>
       <div><dt>投入本金</dt><dd>${stats.hasData ? moneyText(stats.cost, product.currency) : '待录入'}</dd></div>
       <div><dt>盈亏</dt><dd class="${profitClass(stats.profit)}">${signedMoneyText(stats.profit, product.currency)}</dd></div>
     </dl>
-    ${product.note ? `<p class="fin-product-note">${esc(product.note)}</p>` : ''}
   </article>`;
+}
+
+function financeAllocationHtml(products, totalValue) {
+  const rows = products.map((product, index) => {
+    const stats = productStats(product);
+    return { product, stats, index };
+  }).filter((row) => row.stats.value !== null && row.stats.value > 0);
+  if (!rows.length || !totalValue) return '';
+  const legend = rows.map((row) => {
+    const share = row.stats.value / totalValue * 100;
+    return `<li><i style="--fin-color:var(--fin-${row.index % 7 + 1})"></i><span>${esc(row.product.name || '未命名理财')}</span><b>${share.toFixed(1)}%</b></li>`;
+  }).join('');
+  const segments = rows.map((row) => {
+    const share = row.stats.value / totalValue * 100;
+    return `<span style="width:${share.toFixed(4)}%;--fin-color:var(--fin-${row.index % 7 + 1})" title="${esc(row.product.name || '')} ${share.toFixed(1)}%"></span>`;
+  }).join('');
+  return `<div class="fin-allocation">
+    <div class="fin-allocation-head">
+      <div><span>ALLOCATION / 持仓结构</span><h3>按当前市值分布</h3></div>
+      <b>${moneyText(totalValue)}</b>
+    </div>
+    <div class="fin-allocation-bar" role="img" aria-label="持仓按当前市值分布">${segments}</div>
+    <ul class="fin-allocation-legend">${legend}</ul>
+  </div>`;
 }
 
 function financeNewsList() {
@@ -258,25 +286,13 @@ function financeNewsList() {
 }
 
 function financeSectionHtml() {
-  const summary = financeSummary();
-  const products = summary.products.slice(0, 2);
   return `<section class="v5-section wrap v5-finance-section" aria-labelledby="home-finance-title">
-    ${sectionHead(tx('home.financeNo', '03 / FINANCE'), tx('home.financeTitle', '理财'), tx('home.financeLead', '把每天的指数、持仓和盈亏放在一张图上。'), 'home-finance-title')}
-    <div class="fin-home-board">
-      <div class="fin-home-chart">
-        <div class="fin-board-head"><span>MARKET / 市场</span><span data-market-updated>行情自动更新</span></div>
-        <div class="fin-chart" data-market-chart="home"><div class="fin-chart-loading">正在连接行情…</div></div>
-      </div>
-      <aside class="fin-home-side">
-        <span class="fin-side-kicker">PORTFOLIO / 当前持仓</span>
-        <strong class="fin-side-value">${summary.counted ? moneyText(summary.value) : '待录入'}</strong>
-        <div class="fin-side-profit ${profitClass(summary.profit)}">${summary.counted ? `${signedMoneyText(summary.profit)} · ${percentText(summary.rate)}` : '录入持仓后显示盈亏'}</div>
-        <p>${summary.counted ? `${summary.counted} 个持仓正在记录` : '基金与股票持仓会在这里汇总。'}</p>
-        <div class="fin-side-products">${products.map((p) => financeProductCard(p, true)).join('')}</div>
-        <a class="fin-detail-link" href="#/finance">${esc(tx('home.financeMore', '查看理财详情'))} ${ARROW}</a>
-      </aside>
+    ${sectionHead(tx('home.financeNo', '03 / FINANCE'), tx('home.financeTitle', '理财'), tx('home.financeLead', '每天先看指数，再去详情里翻持仓。'), 'home-finance-title')}
+    <div class="fin-quote-grid fin-quote-grid--home" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
+    <div class="fin-home-quote-foot">
+      <span class="fin-market-stamp" data-market-updated>${marketUpdatedText()}</span>
+      <a class="fin-detail-link" href="#/finance">${esc(tx('home.financeMore', '查看理财详情'))} ${ARROW}</a>
     </div>
-    <div class="fin-quote-grid" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
   </section>`;
 }
 
@@ -471,15 +487,16 @@ function paintMarket(payload) {
 
 function initMarketCharts(root) {
   const hosts = $$('[data-market-chart]', root || document);
-  if (!hosts.length) return;
+  const quoteHosts = $$('[data-market-quotes]', root || document);
+  if (!hosts.length && !quoteHosts.length) return;
   const start = () => {
     loadMarketData().then((payload) => {
-      if (hosts.some((host) => host.isConnected)) paintMarket(payload);
+      if (hosts.some((host) => host.isConnected) || quoteHosts.some((host) => host.isConnected)) paintMarket(payload);
     }).catch(() => {
       hosts.forEach((host) => { if (host.isConnected && !host.querySelector('svg')) host.innerHTML = barChartHtml(marketItems()); });
     });
   };
-  if ('IntersectionObserver' in window) {
+  if (hosts.length && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         observer.disconnect();
@@ -1492,7 +1509,9 @@ function renderFinance() {
 
     <div class="fin-block">
       ${sectionHead('HOLDINGS', '我的持仓', '基金、股票和现金都放在同一张账本里。')}
-      ${products.length ? `<div class="fin-product-grid">${products.map((product) => financeProductCard(product)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
+      ${products.length ? financeAllocationHtml(products, summary.value) : ''}
+      ${products.length ? `<div class="fin-product-grid">${products.map((product) => financeProductCard(product, false, summary.value)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
+      ${products.length ? '<p class="fin-product-footnote">按 2026-11-29 持仓截图录入；盈亏 = 当前市值 − 投入本金，持仓收益率 = 盈亏 / 投入本金。</p>' : ''}
     </div>
 
     <div class="fin-block">
@@ -1906,3 +1925,5 @@ async function boot() {
 }
 
 boot();
+
+

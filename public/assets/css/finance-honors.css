@@ -13,6 +13,7 @@
   --fin-4: #9db8ff;
   --fin-5: #c7a6ff;
   --fin-6: #ff9aa8;
+  --fin-7: #8ef0b8;
   --fin-up: #ff786b;
   --fin-down: #6ff5e4;
   --fin-soft: rgba(111, 245, 228, 0.08);
@@ -27,6 +28,7 @@ html[data-theme="light"] .v5-honors-section {
   --fin-4: #4f6fd1;
   --fin-5: #7651b6;
   --fin-6: #b34e5e;
+  --fin-7: #3b7d52;
   --fin-up: #c0473c;
   --fin-down: #087f78;
   --fin-soft: rgba(8, 127, 120, 0.07);
@@ -240,6 +242,61 @@ html[data-theme="light"] .v5-honors-section {
   margin-top: 12px;
 }
 
+/* 首页：六个指数卡片直接占据原行情板位置 */
+.fin-quote-grid--home {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: clamp(20px, 2.4vw, 30px);
+}
+
+.fin-quote-grid--home .fin-quote {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  min-height: clamp(120px, 11.5vw, 156px);
+  padding: clamp(18px, 2.2vw, 26px);
+  border-top: 1.5px solid var(--fin-color);
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 160% at 100% 0%, var(--fin-soft), transparent 58%),
+    var(--glass-tint);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge), var(--shadow-soft);
+}
+
+.fin-quote-grid--home .fin-quote-name {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.fin-quote-grid--home .fin-quote strong {
+  margin-top: 8px;
+  font-size: clamp(24px, 2.9vw, 36px);
+  line-height: 1;
+}
+
+.fin-quote-grid--home .fin-quote-change {
+  margin-top: 9px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.fin-home-quote-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.fin-market-stamp {
+  color: var(--muted);
+}
+
 .fin-quote {
   min-width: 0;
   padding: 10px 11px 11px;
@@ -344,17 +401,23 @@ html[data-theme="light"] .v5-honors-section {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: auto;
-  padding-top: 12px;
-  color: var(--accent-2);
+  padding: 6px 11px;
+  border: 0.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--glass-tint);
+  color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   text-decoration: none;
-  transition: color 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
-.fin-detail-link:hover { color: var(--accent); transform: translateX(2px); }
+.fin-detail-link:hover {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+  transform: translateX(2px);
+}
 
 /* ---------- 理财详情页 ---------- */
 .v5-finance-head .fin-head-meta {
@@ -442,6 +505,122 @@ html[data-theme="light"] .v5-honors-section {
 .fin-block { margin-top: clamp(38px, 5vw, 62px); }
 .fin-block .v5-section-head { margin-bottom: 20px; }
 
+/* ---------- 持仓结构 ---------- */
+.fin-allocation {
+  position: relative;
+  margin: 0 0 18px;
+  padding: clamp(17px, 2.2vw, 24px);
+  overflow: hidden;
+  border: 0.5px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(100% 150% at 100% 0%, var(--fin-soft), transparent 58%),
+    var(--glass-tint);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.fin-allocation-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.fin-allocation-head span {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.fin-allocation-head h3 {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.fin-allocation-head > b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: clamp(20px, 2.3vw, 27px);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-allocation-bar {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.fin-allocation-bar > span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  background: var(--fin-color);
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.22);
+}
+
+.fin-allocation-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 20px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fin-allocation-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.fin-allocation-legend i {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fin-color);
+}
+
+.fin-allocation-legend span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-allocation-legend b {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-product-footnote {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+
 /* ---------- 产品卡 ---------- */
 .fin-product-grid {
   display: grid;
@@ -518,58 +697,78 @@ html[data-theme="light"] .v5-honors-section {
   font-variant-numeric: tabular-nums;
 }
 
-.fin-return-image,
-.fin-return-empty {
-  width: 100%;
-  margin-top: 15px;
-  overflow: hidden;
-  border: 0.5px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.fin-return-image .v5-img-frame {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  background: var(--bg-2);
-}
-
-.fin-return-image .v5-img-frame > img { object-fit: contain; }
-
-.fin-return-empty {
-  position: relative;
+.fin-product-visual {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 146px;
-  padding: 14px;
-  color: var(--muted);
-  background:
-    linear-gradient(160deg, var(--fin-soft), transparent 48%),
-    var(--surface);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 0.5px dashed var(--line);
 }
 
-.fin-return-empty svg {
+.fin-product-meter {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fin-product-meter-track {
+  display: block;
   width: 100%;
-  height: auto;
-  margin: auto 0 8px;
-  color: var(--accent-2);
-  opacity: 0.6;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 0.5px var(--line);
 }
 
-.fin-return-empty span {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.12em;
-  opacity: 0.75;
+.fin-product-meter-track > i {
+  display: block;
+  width: var(--coverage, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), var(--accent-2));
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.fin-return-empty b {
-  margin-top: 5px;
+.fin-product-meter.is-down .fin-product-meter-track > i {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), var(--fin-down));
+}
+
+.fin-product-meter.is-up .fin-product-meter-track > i {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), var(--fin-up));
+}
+
+.fin-product-meter-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.fin-product-meter-caption span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.fin-product-meter-caption b {
   color: var(--ink-2);
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-product-meter--empty { opacity: 0.5; }
+
+.fin-product-weight {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .fin-product-stats {
@@ -861,6 +1060,11 @@ html[data-theme="light"] .v5-honors-section {
   .fin-quote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fin-product-grid { grid-template-columns: 1fr; }
   .fin-product-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fin-allocation-legend { grid-template-columns: 1fr; }
+  .fin-product-visual { align-items: stretch; flex-direction: column; gap: 8px; }
+  .fin-product-weight { align-self: flex-end; }
+  .fin-home-quote-foot { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .fin-detail-link { align-self: flex-start; }
   .fin-news-item { grid-template-columns: 24px minmax(0, 1fr); }
   .fin-news-arrow { display: none; }
   .v5-honor-slide { padding: 14px; }

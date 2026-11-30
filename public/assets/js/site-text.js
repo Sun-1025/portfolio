@@ -94,7 +94,7 @@ export const SITE_TEXT = {
     practiceLead: '不必光芒万丈，始终温暖有光',
     financeNo: '03 / FINANCE',
     financeTitle: '理财',
-    financeLead: '把每天的指数、持仓和盈亏放在一张图上。',
+    financeLead: '每天先看指数，再去详情里翻持仓。',
     financeMore: '查看理财详情',
     financeHoldings: '当前持仓',
     financeMarket: '市场温度',
@@ -332,3 +332,4 @@ export const SITE_TEXT = {
     action: '回到主页',
   },
 };
+
