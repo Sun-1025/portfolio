@@ -1,6 +1,6 @@
 /* Offline shell for the local-only tools.
    Version bump is required whenever the cached tool assets change. */
-const CACHE = 'szh-t1-m1-v61';
+const CACHE = 'szh-t1-m1-v62';
 const CORE = [
   '/',
   '/index.html',
@@ -15,7 +15,7 @@ const CORE = [
   '/assets/finance/portfolio-curve-2.png',
   '/assets/favicon.svg',
   '/assets/js/app.js?v=20261128-5',
-  '/assets/js/app-20261130-15.js',
+  '/assets/js/app-20261130-16.js',
   '/assets/js/site-text.js?v=20261130-4',
   '/assets/js/ai-dock.js',
   '/assets/js/backtop.js',

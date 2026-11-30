@@ -496,7 +496,7 @@ function lineChartSvg(series) {
   return `<div class="fin-chart-frame"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="近 30 个交易日指数相对走势">${grid}${dateLabels}${lines}</svg><div class="fin-chart-legend">${legend}</div></div>`;
 }
 
-const MARKET_CHART_IDS = ['sse', 'star50', 'dow'];
+const MARKET_CHART_IDS = ['sse', 'csi300', 'star50', 'nasdaq', 'sp500', 'dow'];
 
 function marketSparkSeries(items) {
   const byId = new Map((items || []).map((item) => [item.id, item]));
@@ -511,7 +511,7 @@ function marketChartSeries(items, liveSeries) {
   const fallback = marketSparkSeries(items);
   const liveById = new Map((liveSeries || []).map((item) => [item.id, item]));
   const selected = MARKET_CHART_IDS.map((id) => liveById.get(id) || fallback.find((item) => item.id === id)).filter((item) => item && item.points && item.points.length);
-  return selected.length ? selected : (liveSeries || []).filter((item) => item.points && item.points.length).slice(0, 3);
+  return selected.length ? selected : (liveSeries || []).filter((item) => item.points && item.points.length).slice(0, MARKET_CHART_IDS.length);
 }
 
 function paintMarket(payload) {
