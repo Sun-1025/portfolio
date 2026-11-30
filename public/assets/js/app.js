@@ -1,5 +1,5 @@
 import { initAiDock } from './ai-dock.js';
-import { SITE_TEXT } from './site-text.js';
+import { SITE_TEXT } from './site-text.js?v=20261130-1';
 
 /* 前台应用：数据加载 / 路由 / 视图 / 主题 / 留言 / 工具 */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -123,6 +123,427 @@ function hydrateImages(root = document) {
 function byOrder(list) {
   return (list || []).slice().sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 }
+
+/* 后台本地接口会返回完整数据，静态导出才会过滤草稿/私密；前台这里再兜一层。 */
+function publicItems(list) {
+  return byOrder(list || []).filter((item) => item && item.status !== 'draft' && !item.deletedAt && item.visible !== false && !isLocked(item));
+}
+
+function numberOrNull(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function productStats(product) {
+  const cost = numberOrNull(product && product.cost);
+  const value = numberOrNull(product && product.value);
+  const shares = numberOrNull(product && product.shares);
+  const price = numberOrNull(product && product.price);
+  const marketValue = value !== null && value > 0 ? value : (shares !== null && price !== null ? shares * price : null);
+  const hasData = (cost !== null && cost > 0) || (marketValue !== null && marketValue > 0) || (shares !== null && shares > 0) || (price !== null && price > 0);
+  const profit = hasData && cost !== null && marketValue !== null ? marketValue - cost : null;
+  const rate = cost && profit !== null ? profit / cost : null;
+  return { cost, value: marketValue, profit, rate, hasData };
+}
+
+function moneyText(value, currency = 'CNY') {
+  const number = numberOrNull(value);
+  if (number === null) return '待录入';
+  const symbol = String(currency || 'CNY').toUpperCase() === 'USD' ? '$' : '¥';
+  return `${symbol}${number.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function signedMoneyText(value, currency = 'CNY') {
+  const number = numberOrNull(value);
+  if (number === null) return '待录入';
+  const sign = number > 0 ? '+' : '';
+  return sign + moneyText(number, currency);
+}
+
+function percentText(value) {
+  const number = numberOrNull(value);
+  if (number === null) return '待录入';
+  return `${number > 0 ? '+' : ''}${number.toFixed(2)}%`;
+}
+
+function profitClass(value) {
+  const number = numberOrNull(value);
+  return number === null ? '' : number > 0 ? 'is-up' : number < 0 ? 'is-down' : 'is-flat';
+}
+
+function financeSummary() {
+  const products = publicItems((state.data.finance && state.data.finance.products) || []);
+  let cost = 0;
+  let value = 0;
+  let counted = 0;
+  products.forEach((product) => {
+    const stats = productStats(product);
+    if (!stats.hasData) return;
+    counted += 1;
+    if (stats.cost !== null) cost += stats.cost;
+    if (stats.value !== null) value += stats.value;
+  });
+  const profit = counted ? value - cost : null;
+  const rate = counted && cost ? profit / cost : null;
+  return { products, cost, value, profit, rate, counted };
+}
+
+/* 行情快照：用于接口不可用时的兜底。真实日线由东方财富 JSONP 在页面加载后补入。 */
+const MARKET_FALLBACK = [
+  { id: 'sse', name: '上证指数', symbol: '000001', secid: '1.000001', close: 3606.49, change: 129.61, changePct: 3.73, order: 0 },
+  { id: 'csi300', name: '沪深300', symbol: '000300', secid: '1.000300', close: 4063.06, change: 162.51, changePct: 4.17, order: 1 },
+  { id: 'star50', name: '科创50', symbol: '000688', secid: '1.000688', close: 1346.25, change: 176.26, changePct: 15.07, order: 2 },
+  { id: 'nasdaq', name: '纳斯达克', symbol: 'NDX', secid: '100.NDX', close: 24129.50, change: 543.70, changePct: 2.31, order: 3 },
+  { id: 'sp500', name: '标普500', symbol: 'SPX', secid: '100.SPX', close: 7297.49, change: 114.71, changePct: 1.60, order: 4 },
+  { id: 'dow', name: '道琼斯', symbol: 'DJIA', secid: '100.DJIA', close: 50774.94, change: 591.99, changePct: 1.18, order: 5 },
+];
+
+function marketItems() {
+  const live = state.data && state.data.finance && state.data.finance.market && state.data.finance.market.indices;
+  return publicItems(live && live.length ? live : MARKET_FALLBACK);
+}
+
+function marketQuoteHtml(items) {
+  return (items || []).map((item, index) => {
+    const pct = numberOrNull(item.changePct);
+    return `<div class="fin-quote ${profitClass(pct)}" style="--fin-color: var(--fin-${index + 1})">
+      <span class="fin-quote-name">${esc(item.name || '')}</span>
+      <strong>${numberOrNull(item.close) === null ? '—' : Number(item.close).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+      <span class="fin-quote-change">${percentText(pct)}</span>
+    </div>`;
+  }).join('');
+}
+
+function marketUpdatedText() {
+  const market = (state.data.finance && state.data.finance.market) || {};
+  const label = market.updatedAt ? new Date(market.updatedAt) : null;
+  if (!label || Number.isNaN(label.getTime())) return '行情自动更新';
+  return `行情更新 · ${label.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}`;
+}
+
+function financeProductCard(product, compact = false) {
+  const stats = productStats(product);
+  const kind = product.kind === 'stock' ? '股票' : product.kind === 'cash' ? '现金' : '基金';
+  const chart = product.chartImage
+    ? `<div class="fin-return-image">${imageFrame(product.chartImage, product.chartCaption || `${product.name || ''}收益曲线`, { loading: 'lazy', full: true })}</div>`
+    : `<div class="fin-return-empty"><span>RETURN / 收益曲线</span><svg viewBox="0 0 420 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 78 C40 72 58 48 92 58 S150 82 180 54 226 42 258 64 304 38 338 44 380 20 416 28" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".35"/></svg><b>${esc(product.chartCaption || '收益截图待上传')}</b></div>`;
+  return `<article class="fin-product${compact ? ' fin-product--compact' : ''}">
+    <div class="fin-product-head">
+      <span class="fin-kind">${esc(kind)}</span>
+      <div><h3>${esc(product.name || '未命名理财')}</h3><p>${esc([product.code, product.market].filter(Boolean).join(' · ') || '持仓记录')}</p></div>
+      <span class="fin-product-pill ${profitClass(stats.profit)}">${stats.profit === null ? '待录入' : percentText(stats.rate)}</span>
+    </div>
+    ${compact ? '' : chart}
+    <dl class="fin-product-stats">
+      <div><dt>当前市值</dt><dd>${stats.hasData ? moneyText(stats.value, product.currency) : '待录入'}</dd></div>
+      <div><dt>投入本金</dt><dd>${stats.hasData ? moneyText(stats.cost, product.currency) : '待录入'}</dd></div>
+      <div><dt>盈亏</dt><dd class="${profitClass(stats.profit)}">${signedMoneyText(stats.profit, product.currency)}</dd></div>
+    </dl>
+    ${product.note ? `<p class="fin-product-note">${esc(product.note)}</p>` : ''}
+  </article>`;
+}
+
+function financeNewsList() {
+  const news = publicItems((state.data.finance && state.data.finance.news) || []);
+  if (!news.length) return `<p class="fin-empty-line">新闻整理中。</p>`;
+  return `<div class="fin-news-list">${news.map((item, index) => `
+    <a class="fin-news-item reveal" href="${safeUrl(item.url)}" target="_blank" rel="noopener">
+      <span class="fin-news-no">${String(index + 1).padStart(2, '0')}</span>
+      <div><span class="fin-news-meta">${esc([item.source, item.time].filter(Boolean).join(' · '))}</span>
+      <h3>${esc(item.title || '')}</h3>
+      ${item.summary ? `<p>${esc(item.summary)}</p>` : ''}</div>
+      <span class="fin-news-arrow">${ARROW}</span>
+    </a>`).join('')}</div>`;
+}
+
+function financeSectionHtml() {
+  const summary = financeSummary();
+  const products = summary.products.slice(0, 2);
+  return `<section class="v5-section wrap v5-finance-section" aria-labelledby="home-finance-title">
+    ${sectionHead(tx('home.financeNo', '03 / FINANCE'), tx('home.financeTitle', '理财'), tx('home.financeLead', '把每天的指数、持仓和盈亏放在一张图上。'), 'home-finance-title')}
+    <div class="fin-home-board">
+      <div class="fin-home-chart">
+        <div class="fin-board-head"><span>MARKET / 市场</span><span data-market-updated>行情自动更新</span></div>
+        <div class="fin-chart" data-market-chart="home"><div class="fin-chart-loading">正在连接行情…</div></div>
+      </div>
+      <aside class="fin-home-side">
+        <span class="fin-side-kicker">PORTFOLIO / 当前持仓</span>
+        <strong class="fin-side-value">${summary.counted ? moneyText(summary.value) : '待录入'}</strong>
+        <div class="fin-side-profit ${profitClass(summary.profit)}">${summary.counted ? `${signedMoneyText(summary.profit)} · ${percentText(summary.rate)}` : '录入持仓后显示盈亏'}</div>
+        <p>${summary.counted ? `${summary.counted} 个持仓正在记录` : '基金与股票持仓会在这里汇总。'}</p>
+        <div class="fin-side-products">${products.map((p) => financeProductCard(p, true)).join('')}</div>
+        <a class="fin-detail-link" href="#/finance">${esc(tx('home.financeMore', '查看理财详情'))} ${ARROW}</a>
+      </aside>
+    </div>
+    <div class="fin-quote-grid" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
+  </section>`;
+}
+
+/* ---------------- 荣誉证书 ---------------- */
+function honorItems() {
+  return publicItems(state.data.honors || []);
+}
+
+function honorsSectionHtml() {
+  const items = honorItems();
+  if (!items.length) {
+    return `<section class="v5-section wrap v5-honors-section" aria-labelledby="home-honors-title">
+      ${sectionHead(tx('home.honorsNo', '06 / HONORS'), tx('home.honorsTitle', '荣誉证书'), tx('home.honorsLead', '把走过的路，一张张收好。'), 'home-honors-title')}
+      <div class="v5-honor-empty">
+        <span>HONORS / 证书墙</span>
+        <strong>${esc(tx('home.honorEmpty', '证书墙正在整理，整理好后会按顺序自动轮播。'))}</strong>
+        <p>一张一张收好，也一步一步向前。</p>
+      </div>
+    </section>`;
+  }
+  return `<section class="v5-section wrap v5-honors-section" aria-labelledby="home-honors-title">
+    ${sectionHead(tx('home.honorsNo', '06 / HONORS'), tx('home.honorsTitle', '荣誉证书'), tx('home.honorsLead', '把走过的路，一张张收好。'), 'home-honors-title')}
+    <div class="v5-honor-shell" data-honor-carousel>
+      <div class="v5-honor-viewport">
+        <div class="v5-honor-track" data-honor-track>
+          ${items.map((item, index) => `<figure class="v5-honor-slide${index === 0 ? ' is-on' : ''}" data-honor-slide>
+            <div class="v5-honor-media">${imageFrame(item.image, item.alt || item.title || '荣誉证书', { loading: index === 0 ? 'eager' : 'lazy', full: true })}</div>
+            <figcaption><span>${esc(item.issuer || '')}${item.date ? ` · ${esc(item.date)}` : ''}</span><b>${esc(item.title || '')}</b>${item.caption ? `<p>${esc(item.caption)}</p>` : ''}</figcaption>
+          </figure>`).join('')}
+        </div>
+      </div>
+      ${items.length > 1 ? `<button class="v5-honor-arrow v5-honor-arrow--prev" type="button" data-honor-prev aria-label="上一张证书">${BACK_ARROW}</button>
+      <button class="v5-honor-arrow v5-honor-arrow--next" type="button" data-honor-next aria-label="下一张证书">${ARROW}</button>
+      <div class="v5-honor-dots" data-honor-dots aria-label="证书轮播进度">${items.map((_, index) => `<button type="button" data-honor-dot="${index}"${index === 0 ? ' aria-current="true"' : ''} aria-label="第 ${index + 1} 张证书"></button>`).join('')}</div>` : ''}
+    </div>
+  </section>`;
+}
+
+/* ---------------- 行情图表 ---------------- */
+let marketPromise = null;
+let honorTimer = null;
+let jsonpSeed = 0;
+
+function jsonp(url) {
+  return new Promise((resolve, reject) => {
+    const callback = `__szhMarket${++jsonpSeed}`;
+    const timeout = setTimeout(() => { cleanup(); reject(new Error('行情请求超时')); }, 9000);
+    const cleanup = () => {
+      clearTimeout(timeout);
+      try { delete window[callback]; } catch (err) { window[callback] = undefined; }
+      if (script && script.parentNode) script.parentNode.removeChild(script);
+    };
+    window[callback] = (data) => { cleanup(); resolve(data); };
+    const script = document.createElement('script');
+    script.src = `${url}${url.includes('?') ? '&' : '?'}cb=${encodeURIComponent(callback)}`;
+    script.async = true;
+    script.onerror = () => { cleanup(); reject(new Error('行情请求失败')); };
+    document.head.appendChild(script);
+  });
+}
+
+function marketCacheRead() {
+  try {
+    const raw = sessionStorage.getItem('szh-market-v2');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.at || Date.now() - parsed.at > 20 * 60 * 1000) return null;
+    return parsed;
+  } catch (err) { return null; }
+}
+
+function marketCacheWrite(payload) {
+  try { sessionStorage.setItem('szh-market-v2', JSON.stringify(Object.assign({ at: Date.now() }, payload))); } catch (err) { /* ignore */ }
+}
+
+async function loadMarketData() {
+  if (marketPromise) return marketPromise;
+  const cached = marketCacheRead();
+  if (cached) return cached;
+  marketPromise = (async () => {
+    const base = marketItems();
+    const quotesUrl = `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&fields=f2,f3,f4,f12,f14&secids=${encodeURIComponent(base.map((item) => item.secid).join(','))}`;
+    const quotePromise = jsonp(quotesUrl);
+    const seriesPromises = base.map((item) => jsonp(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(item.secid)}&klt=101&fqt=1&lmt=30&end=20500101&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61`).then((data) => ({ item, data })).catch(() => null));
+    const [quoteResult, seriesResults] = await Promise.allSettled([quotePromise, Promise.all(seriesPromises)]);
+    const quotes = quoteResult.status === 'fulfilled' && quoteResult.value && quoteResult.value.data && quoteResult.value.data.diff || [];
+    const quoteMap = new Map(quotes.map((quote) => [String(quote.f12), quote]));
+    const indices = base.map((item) => {
+      const quote = quoteMap.get(String(item.symbol));
+      if (!quote) return item;
+      return Object.assign({}, item, {
+        close: numberOrNull(quote.f2),
+        change: numberOrNull(quote.f4),
+        changePct: numberOrNull(quote.f3),
+      });
+    });
+    const series = [];
+    if (seriesResults.status === 'fulfilled') {
+      for (const entry of seriesResults.value) {
+        if (!entry || !entry.data || !entry.data.data || !Array.isArray(entry.data.data.klines)) continue;
+        const points = entry.data.data.klines.map((line) => {
+          const parts = String(line).split(',');
+          return { date: parts[0], close: numberOrNull(parts[2]) };
+        }).filter((point) => point.date && point.close !== null);
+        if (points.length) series.push({ id: entry.item.id, name: entry.item.name, points });
+      }
+    }
+    const payload = { indices, series, updatedAt: new Date().toISOString() };
+    if (indices.length) marketCacheWrite(payload);
+    return payload;
+  })().finally(() => { marketPromise = null; });
+  return marketPromise;
+}
+
+function lineChartSvg(series) {
+  if (!series || !series.length) return '';
+  const width = 820;
+  const height = 300;
+  const pad = { l: 46, r: 18, t: 20, b: 34 };
+  const dates = Array.from(new Set(series.flatMap((item) => item.points.map((point) => point.date)))).sort();
+  const chartW = width - pad.l - pad.r;
+  const chartH = height - pad.t - pad.b;
+  const values = [];
+  const prepared = series.map((item, index) => {
+    const first = item.points[0].close;
+    const byDate = new Map(item.points.map((point) => [point.date, point.close]));
+    let previous = first;
+    const points = dates.map((date, dateIndex) => {
+      const close = byDate.has(date) ? byDate.get(date) : previous;
+      previous = close;
+      const value = first ? close / first * 100 : 100;
+      values.push(value);
+      return { x: pad.l + chartW * (dates.length === 1 ? 0.5 : dateIndex / (dates.length - 1)), y: value, value, close };
+    });
+    return { item, index, points };
+  });
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const floor = Math.min(min, 100) - 0.6;
+  const ceil = Math.max(max, 100) + 0.6;
+  const y = (value) => pad.t + chartH - ((value - floor) / (ceil - floor || 1)) * chartH;
+  prepared.forEach((entry) => entry.points.forEach((point) => { point.y = y(point.value); }));
+  const grid = [0, 1, 2, 3].map((index) => {
+    const gy = pad.t + chartH * (index / 3);
+    return `<line x1="${pad.l}" y1="${gy}" x2="${width - pad.r}" y2="${gy}" class="fin-chart-grid"/>`;
+  }).join('');
+  const dateLabels = [0, Math.floor((dates.length - 1) / 2), dates.length - 1].filter((index, pos, arr) => index >= 0 && arr.indexOf(index) === pos).map((index) => {
+    const x = pad.l + chartW * (dates.length === 1 ? 0.5 : index / (dates.length - 1));
+    const label = String(dates[index] || '').slice(5);
+    return `<text x="${x}" y="${height - 10}" text-anchor="${index === 0 ? 'start' : index === dates.length - 1 ? 'end' : 'middle'}" class="fin-chart-label">${esc(label)}</text>`;
+  }).join('');
+  const lines = prepared.map((entry) => {
+    const points = entry.points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(2)}`).join(' ');
+    const last = entry.points[entry.points.length - 1];
+    const change = last.close / entry.item.points[0].close * 100 - 100;
+    return `<polyline points="${points}" class="fin-chart-line fin-chart-line--${entry.index + 1}" vector-effect="non-scaling-stroke"/>
+      <circle cx="${last.x}" cy="${last.y}" r="2.4" class="fin-chart-dot fin-chart-dot--${entry.index + 1}"/>`;
+  }).join('');
+  const legend = prepared.map((entry) => {
+    const last = entry.points[entry.points.length - 1];
+    const change = last.close / entry.item.points[0].close * 100 - 100;
+    return `<span class="fin-legend-item"><i class="fin-legend-dot fin-legend-dot--${entry.index + 1}"></i>${esc(entry.item.name)}<b class="${profitClass(change)}">${percentText(change)}</b></span>`;
+  }).join('');
+  return `<div class="fin-chart-frame"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="近 30 个交易日指数相对走势">${grid}${dateLabels}${lines}</svg><div class="fin-chart-legend">${legend}</div></div>`;
+}
+
+function barChartHtml(items) {
+  const max = Math.max(...items.map((item) => Math.abs(numberOrNull(item.changePct) || 0)), 1);
+  return `<div class="fin-bars">${items.map((item, index) => {
+    const pct = numberOrNull(item.changePct) || 0;
+    return `<div class="fin-bar-row"><span>${esc(item.name || '')}</span><div class="fin-bar-track"><i class="fin-bar-fill fin-bar-fill--${index + 1}" style="width:${Math.min(100, Math.abs(pct) / max * 100).toFixed(1)}%"></i></div><b class="${profitClass(pct)}">${percentText(pct)}</b></div>`;
+  }).join('')}</div>`;
+}
+
+function paintMarket(payload) {
+  const hosts = $$('[data-market-chart]');
+  const items = (payload && payload.indices) || marketItems();
+  const series = (payload && payload.series) || [];
+  const chart = series.length ? lineChartSvg(series) : barChartHtml(items);
+  hosts.forEach((host) => {
+    if (!host.isConnected) return;
+    host.innerHTML = chart;
+  });
+  $$('[data-market-quotes]').forEach((host) => {
+    if (host.isConnected) host.innerHTML = marketQuoteHtml(items);
+  });
+  $$('[data-market-updated]').forEach((host) => {
+    if (host.isConnected) host.textContent = payload && payload.updatedAt ? `行情更新 · ${new Date(payload.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : marketUpdatedText();
+  });
+}
+
+function initMarketCharts(root) {
+  const hosts = $$('[data-market-chart]', root || document);
+  if (!hosts.length) return;
+  const start = () => {
+    loadMarketData().then((payload) => {
+      if (hosts.some((host) => host.isConnected)) paintMarket(payload);
+    }).catch(() => {
+      hosts.forEach((host) => { if (host.isConnected && !host.querySelector('svg')) host.innerHTML = barChartHtml(marketItems()); });
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        start();
+      }
+    }, { rootMargin: '240px' });
+    hosts.forEach((host) => observer.observe(host));
+  } else {
+    setTimeout(start, 800);
+  }
+}
+
+/* ---------------- 荣誉轮播交互 ---------------- */
+function initHonorCarousel(root) {
+  clearInterval(honorTimer);
+  honorTimer = null;
+  const shell = $('[data-honor-carousel]', root || document);
+  if (!shell) return;
+  const track = $('[data-honor-track]', shell);
+  const slides = $$('[data-honor-slide]', shell);
+  const dots = $$('[data-honor-dot]', shell);
+  let index = 0;
+  let timer = null;
+  let startX = null;
+  const go = (nextIndex) => {
+    if (!slides.length) return;
+    index = (nextIndex + slides.length) % slides.length;
+    track.style.transform = `translateX(-${index * 100}%)`;
+    slides.forEach((slide, i) => {
+      slide.classList.toggle('is-on', i === index);
+      slide.setAttribute('aria-hidden', i === index ? 'false' : 'true');
+    });
+    dots.forEach((dot, i) => {
+      if (i === index) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+  };
+  const play = () => {
+    clearInterval(timer);
+    honorTimer = null;
+    if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    timer = setInterval(() => go(index + 1), 5200);
+    honorTimer = timer;
+  };
+  $('[data-honor-prev]', shell)?.addEventListener('click', () => { go(index - 1); play(); });
+  $('[data-honor-next]', shell)?.addEventListener('click', () => { go(index + 1); play(); });
+  dots.forEach((dot, i) => dot.addEventListener('click', () => { go(i); play(); }));
+  const viewport = $('.v5-honor-viewport', shell);
+  viewport?.addEventListener('pointerdown', (event) => { startX = event.clientX; });
+  viewport?.addEventListener('pointerup', (event) => {
+    if (startX === null) return;
+    const delta = event.clientX - startX;
+    startX = null;
+    if (Math.abs(delta) > 36) {
+      go(index + (delta < 0 ? 1 : -1));
+      play();
+    }
+  });
+  shell.addEventListener('mouseenter', () => clearInterval(timer));
+  shell.addEventListener('mouseleave', play);
+  go(0);
+  play();
+  honorTimer = timer;
+}
+
 
 function toast(message) {
   const el = $('#toast');
@@ -512,19 +933,23 @@ function renderHome() {
     ${practiceCard(practice)}
   </section>
 
+  ${financeSectionHtml()}
+
   <section class="v5-section wrap">
-    ${sectionHead(tx('home.interestsNo', '03 / INTERESTS'), tx('home.interestsTitle', '探索'), tx('home.interestsLead', ''))}
+    ${sectionHead(tx('home.interestsNo', '04 / INTERESTS'), tx('home.interestsTitle', '探索'), tx('home.interestsLead', ''))}
     <div class="v5-interest-grid${interests.length === 4 ? ' v5-interest-grid--four' : ''} v5-focus-group">${interests.map(interestCard).join('')}</div>
     <a class="v5-more" href="#/interest">${esc(tx('home.moreInterests', '查看全部兴趣照片'))} ${ARROW}</a>
   </section>
 
   <section class="v5-section wrap">
-    ${sectionHead(tx('home.timelineNo', '04 / EXPERIENCE'), tx('home.timelineTitle', '成长时间线'), tx('home.timelineLead', ''))}
+    ${sectionHead(tx('home.timelineNo', '05 / EXPERIENCE'), tx('home.timelineTitle', '成长时间线'), tx('home.timelineLead', ''))}
     ${timelineHtml(timeline)}
   </section>
 
+  ${honorsSectionHtml()}
+
   <section class="v5-section wrap v5-about-section">
-    ${sectionHead(tx('home.aboutNo', '05 / ABOUT'), about.title || tx('home.aboutTitle', '关于我'), about.lead || tx('home.aboutLead', ''))}
+    ${sectionHead(tx('home.aboutNo', '07 / ABOUT'), about.title || tx('home.aboutTitle', '关于我'), about.lead || tx('home.aboutLead', ''))}
     <div class="v5-about-grid">
       <div class="v5-about-main">
         ${(about.lines || []).map((l) => `<p>${esc(l)}</p>`).join('')}
@@ -1031,6 +1456,51 @@ function toolsWorkbench(t) {
   </section>`;
 }
 
+/* ---------------- 理财详情 ---------------- */
+function renderFinance() {
+  const finance = state.data.finance || {};
+  const summary = financeSummary();
+  const products = summary.products;
+  return `
+  <section class="v5-page-head wrap v5-finance-head">
+    ${backBar()}
+    <span class="v5-kicker">03 / FINANCE</span>
+    <h1>理财</h1>
+    <p>${esc(finance.intro || '把每天的指数、持仓和盈亏放在一张图上。')}</p>
+    <div class="fin-head-meta"><span>市场数据来自公开行情接口</span><span data-market-updated>行情自动更新</span></div>
+  </section>
+  <section class="v5-section wrap v5-finance-page">
+    <div class="fin-page-grid">
+      <div class="fin-page-board">
+        <div class="fin-board-head"><span>MARKET / 市场</span><span>30 个交易日 · 归一化走势</span></div>
+        <div class="fin-chart fin-chart--large" data-market-chart="finance"><div class="fin-chart-loading">正在连接行情…</div></div>
+        <div class="fin-quote-grid" data-market-quotes>${marketQuoteHtml(marketItems())}</div>
+      </div>
+      <aside class="fin-total">
+        <span class="fin-side-kicker">PORTFOLIO / 当前持仓</span>
+        <strong class="fin-total-value">${summary.counted ? moneyText(summary.value) : '待录入'}</strong>
+        <div class="fin-total-profit ${profitClass(summary.profit)}">${summary.counted ? `${signedMoneyText(summary.profit)} · ${percentText(summary.rate)}` : '录入持仓后显示盈亏'}</div>
+        <dl class="fin-total-list">
+          <div><dt>投入本金</dt><dd>${summary.counted ? moneyText(summary.cost) : '—'}</dd></div>
+          <div><dt>当前市值</dt><dd>${summary.counted ? moneyText(summary.value) : '—'}</dd></div>
+          <div><dt>持仓条目</dt><dd>${products.length}</dd></div>
+        </dl>
+        <p class="fin-total-note">盈亏按“当前市值 - 投入本金”计算；未填市值时，按份额 × 当前单价估算。</p>
+      </aside>
+    </div>
+
+    <div class="fin-block">
+      ${sectionHead('HOLDINGS', '我的持仓', '基金、股票和现金都放在同一张账本里。')}
+      ${products.length ? `<div class="fin-product-grid">${products.map((product) => financeProductCard(product)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
+    </div>
+
+    <div class="fin-block">
+      ${sectionHead('MARKET NEWS', '股市新闻', '只保留值得点开的几条，不做信息流。')}
+      ${financeNewsList()}
+    </div>
+  </section>`;
+}
+
 function renderTools() {
   const tools = state.data.tools || {};
   const list = toolModules();
@@ -1305,6 +1775,7 @@ function parseRoute() {
   if (parts[0] === 'interest') return { name: 'interest', id: parts[1] || null };
   if (parts[0] === 'work') return parts[1] ? { name: 'work', id: parts[1] } : { name: 'experience', id: null };
   if (parts[0] === 'tools') return { name: 'tools', id: parts[1] || null };
+  if (parts[0] === 'finance') return { name: 'finance', id: null };
   return { name: 'home', id: null };
 }
 
@@ -1320,7 +1791,7 @@ function renderClosedBranch(branch) {
 async function render(scrollTop = false) {
   state.route = parseRoute();
   const view = $('#view');
-  const titles = { home: tx('nav.home', ''), internship: tx('nav.internship', ''), experience: tx('nav.experience', ''), interest: tx('nav.interest', ''), work: tx('nav.work', ''), tools: tx('nav.tools', '') };
+  const titles = { home: tx('nav.home', ''), internship: tx('nav.internship', ''), experience: tx('nav.experience', ''), interest: tx('nav.interest', ''), work: tx('nav.work', ''), tools: tx('nav.tools', ''), finance: tx('home.financeTitle', '理财') };
   document.title = `${state.data.site.brand || tx('common.brandFallback', '')} · ${titles[state.route.name] || titles.home}`;
 
   const branch = (state.data.branches || []).find((b) => b.id === state.route.name);
@@ -1332,6 +1803,7 @@ async function render(scrollTop = false) {
   else if (state.route.name === 'work' && state.route.id) html = renderCase(state.route.id);
   else if (state.route.name === 'tools' && state.route.id) html = await renderTool(state.route.id);
   else if (state.route.name === 'tools') html = renderTools();
+  else if (state.route.name === 'finance') html = renderFinance();
   else html = renderHome();
 
   view.innerHTML = html;
@@ -1339,6 +1811,8 @@ async function render(scrollTop = false) {
   bindAlbumFilter(view);
   bindPhotoEntries(view);
   bindTimelinePhotos(view);
+  initMarketCharts(view);
+  initHonorCarousel(view);
   updateNavActive();
   revealIn();
 

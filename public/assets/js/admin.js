@@ -72,6 +72,41 @@ const TYPES = [
     preview: (id) => `#/interest/${id}`,
   },
   {
+    id: 'finance-product', label: '理财产品', path: ['finance', 'products'], single: false, icon: '￥',
+    desc: '基金、股票或现金的持仓；填了市值后自动计算盈亏。',
+    fields: [
+      F('name', '名称'), F('kind', '类型', 'select', { options: [['fund', '基金'], ['stock', '股票'], ['cash', '现金']] }),
+      F('code', '代码 / 编号', 'half'), F('market', '市场 / 平台', 'half'),
+      F('currency', '币种', 'half'), F('value', '当前市值（元）', 'number', { half: true }),
+      F('cost', '投入本金（元）', 'number', { half: true }),
+      F('shares', '份额 / 股数', 'number', { half: true }),
+      F('price', '当前单价', 'number', { half: true }),
+      F('chartImage', '收益曲线截图', 'image', { hint: '基金收益图可直接上传；股票可留空' }),
+      F('chartCaption', '收益图说明', 'text'),
+      F('note', '备注 / 持仓说明', 'textarea'),
+    ],
+    preview: () => '#/finance',
+  },
+  {
+    id: 'finance-news', label: '股市新闻', path: ['finance', 'news'], single: false, icon: '⌁',
+    desc: '理财详情页的新闻列表，按排序展示。',
+    fields: [
+      F('title', '标题'), F('source', '来源'), F('time', '时间'),
+      F('summary', '摘要', 'textarea'), F('url', '原文链接', 'url'),
+    ],
+    preview: () => '#/finance',
+  },
+  {
+    id: 'honor', label: '荣誉证书', path: ['honors'], single: false, icon: '✦',
+    desc: '首页成长时间线下的证书轮播；拖动卡片调整顺序。',
+    fields: [
+      F('title', '证书名称'), F('issuer', '颁发机构'), F('date', '时间'),
+      F('image', '证书图片', 'image', { hint: '建议使用扫描件或正面照片' }),
+      F('alt', '图片替代文字'), F('caption', '图注'),
+    ],
+    preview: () => '#/',
+  },
+  {
     id: 'tool', label: '工具', path: ['tools', 'items'], single: false, icon: '⚙',
     fields: [
       F('name', '名称'), F('category', '分类', 'select', { options: [['convert', '转换'], ['query', '查询']] }),
@@ -282,6 +317,9 @@ function subOf(type, item) {
   if (type.id === 'campus') return item.text || '';
   if (type.id === 'contact') return item.visible === false ? '' : (item.value || '');
   if (type.id === 'notice') return item.text || '';
+  if (type.id === 'finance-product') return [item.kind === 'stock' ? '股票' : item.kind === 'cash' ? '现金' : '基金', item.code, item.note].filter(Boolean).join(' · ');
+  if (type.id === 'finance-news') return [item.source, item.time].filter(Boolean).join(' · ');
+  if (type.id === 'honor') return [item.issuer, item.date].filter(Boolean).join(' · ');
   if (type.id === 'nav') return item.target || '';
   if (type.id === 'branch') return item.description || '';
   if (type.id === 'site') return item.tagline || '';
@@ -298,6 +336,8 @@ function thumbOf(type, item) {
   else if (type.id === 'interest') src = item.cover || (item.images && item.images[0] && (item.images[0].src || item.images[0])) || '';
   else if (type.id === 'campus') src = item.image || '';
   else if (type.id === 'site') src = item.avatar || '';
+  else if (type.id === 'finance-product') src = item.chartImage || '';
+  else if (type.id === 'honor') src = item.image || '';
   if (src && typeof src === 'string') {
     const suffix = src.startsWith('/uploads/private/') ? '' : '';
     return `<img src="${esc(src)}${suffix}" alt="" loading="lazy" decoding="async">`;
@@ -942,7 +982,7 @@ function controlHtml(f, value, path, id) {
     case 'color':
       return `<div class="ad-color"><input type="color" value="${esc(v || '#12110b')}" data-path="${path}" data-kind="color"><code>${esc(v || '')}</code></div>`;
     case 'number':
-      return `<input id="${id}" data-path="${path}" data-kind="number" type="number" value="${esc(v)}">`;
+      return `<input id="${id}" data-path="${path}" data-kind="number" type="number" step="any" value="${esc(v)}">`;
     case 'bool':
       return `<span class="ad-switch"><input id="${id}" type="checkbox" data-path="${path}" ${v ? 'checked' : ''}><i></i></span>`;
     case 'select':

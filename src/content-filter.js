@@ -25,12 +25,15 @@ const TYPE_TARGETS = {
   interest: ['interests'],
   tool:     ['tools', 'items'],
   notice:   ['notices'],
+  'finance-product': ['finance', 'products'],
+  'finance-news': ['finance', 'news'],
+  honor:    ['honors'],
   ai:       ['ai'],
   settings: ['settings'],
 };
 
 /** 集合型（数组）类型 */
-const COLLECTION_TYPES = ['nav', 'branch', 'timeline', 'contact', 'campus', 'case', 'interest', 'tool', 'notice'];
+const COLLECTION_TYPES = ['nav', 'branch', 'timeline', 'contact', 'campus', 'case', 'interest', 'tool', 'notice', 'finance-product', 'finance-news', 'honor'];
 /** 单体型 */
 const SINGLE_TYPES = ['site', 'hero', 'about', 'ai', 'settings'];
 
@@ -74,7 +77,7 @@ function privateImageRefs(content) {
   const refs = new Set();
   const pick = (item) => {
     if (!item || typeof item !== 'object') return;
-    for (const key of ['cover', 'image', 'img', 'src', 'icon']) {
+    for (const key of ['cover', 'image', 'img', 'src', 'icon', 'chartImage']) {
       const v = item[key];
       if (typeof v === 'string' && (v.startsWith('/assets/') || v.startsWith('/uploads/'))) refs.add(v.replace(/^\/+/, ''));
     }

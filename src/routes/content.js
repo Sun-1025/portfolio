@@ -26,16 +26,22 @@ const FIELDS = {
   interest: ['title', 'lead', 'intro', 'parent', 'ratio', 'cover', 'images', 'visible', 'order'],
   tool:     ['name', 'desc', 'category', 'module', 'icon', 'enabled', 'featured', 'problem', 'prereq', 'visible', 'order'],
   notice:   ['title', 'text', 'time', 'visible', 'order'],
+  'finance-product': ['name', 'kind', 'code', 'market', 'currency', 'cost', 'shares', 'price', 'value', 'chartImage', 'chartCaption', 'note', 'visible', 'order'],
+  'finance-news': ['title', 'source', 'time', 'summary', 'url', 'visible', 'order'],
+  honor:    ['title', 'issuer', 'date', 'image', 'alt', 'caption', 'visible', 'order'],
 };
 
 const SINGLETONS = new Set(['site', 'hero', 'about', 'ai', 'settings']);
 
 const MAX_LEN = {
   title: 80, label: 80, name: 80, no: 8,
-  lead: 160, desc: 160, summary: 160, intro: 20000, tagline: 160, alt: 160, caption: 200, period: 80, role: 80, org: 120,
+  lead: 160, desc: 160, summary: 320, intro: 20000, tagline: 160, alt: 160, caption: 200, period: 80, role: 80, org: 120,
   text: 20000, result: 20000, problem: 20000, description: 20000, paragraph: 20000,
   url: 300, href: 300, value: 200,
+  code: 40, market: 40, currency: 12, chartCaption: 200, note: 2000, source: 80, issuer: 80, date: 40,
 };
+
+const NUMBER_KEYS = new Set(['cost', 'shares', 'price', 'value']);
 
 const URL_KEYS = new Set(['url', 'href', 'endpoint']);
 const COLOR_KEYS = new Set(['accent', 'themeColor']);
@@ -110,7 +116,11 @@ function fieldErrors(type, fields) {
   for (const [key, value] of Object.entries(fields)) {
     if (!allow.has(key)) { bad(`字段 ${key} 不允许修改`); continue; }
     if (key === 'order' && !Number.isInteger(value)) { bad('order 必须是整数'); continue; }
-    if (value === null || value === undefined) continue;
+    if (value === null || value === undefined || value === '') continue;
+    if (NUMBER_KEYS.has(key) && (typeof value !== 'number' || !Number.isFinite(value))) {
+      bad(`${key} 必须是数字`);
+      continue;
+    }
     if (typeof value === 'string') {
       const cap = MAX_LEN[key];
       if (cap && value.length > cap) bad(`${key} 超过 ${cap} 字`);
