@@ -1,5 +1,5 @@
 import { initAiDock } from './ai-dock.js';
-import { SITE_TEXT } from './site-text.js?v=20261130-5';
+import { SITE_TEXT } from './site-text.js?v=20261130-7';
 
 /* 前台应用：数据加载 / 路由 / 视图 / 主题 / 留言 / 工具 */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -893,14 +893,14 @@ function travelTreeHtml(item, children) {
   const nodes = children.map((child, i) => {
     const no = String(i + 1).padStart(2, '0');
     if (isLocked(child)) {
-      return `<div class="v5-travel-node v5-travel-node--locked v5-locked reveal" aria-label="${esc(child.title)}">
+      return `<div class="v5-travel-node v5-travel-node--locked v5-locked v5-focus-item reveal" aria-label="${esc(child.title)}">
       <span class="v5-travel-node-no">${no}</span>
       <span class="v5-travel-node-copy"><strong>${esc(child.title)}</strong><small>${esc(tx('common.privateNote', '该内容暂未公开'))}</small></span>
       <span class="v5-travel-node-cover v5-lock-fallback"><span class="v5-lock-icon" aria-hidden="true">${LOCK}</span></span>
       <span class="v5-travel-node-arrow" aria-hidden="true">—</span>
     </div>`;
     }
-    return `<a class="v5-travel-node reveal" href="#/interest/${esc(child.id)}" aria-label="${esc(tx('interest.openAlbum', '打开相册'))}：${esc(child.title)}">
+    return `<a class="v5-travel-node v5-focus-item reveal" href="#/interest/${esc(child.id)}" aria-label="${esc(tx('interest.openAlbum', '打开相册'))}：${esc(child.title)}">
       <span class="v5-travel-node-no">${no}</span>
       <span class="v5-travel-node-copy"><strong>${esc(child.title)}</strong><small>${esc(child.lead || '')}</small><em>${(child.images || []).length} ${esc(tx('common.photosUnit', '张照片'))}</em></span>
       <span class="v5-travel-node-cover">${imageFrame(child.cover, `${child.title}${tx('interest.camera', '相册')}${tx('common.coverSuffix', '')}`, { loading: 'lazy' })}</span>
@@ -913,7 +913,7 @@ function travelTreeHtml(item, children) {
       <strong>${esc(item.title)}</strong>
       <span>${esc(tx('interest.treePlaces', '{count} 个地点 · {photos} 张照片', { count: children.length, photos: total }))}</span>
     </div>
-    <div class="v5-travel-branches">${nodes}</div>
+    <div class="v5-travel-branches v5-focus-group">${nodes}</div>
   </div>`;
 }
 
@@ -1127,7 +1127,7 @@ function renderInterest(id) {
       : '';
     const gallery = (item.images || []).length
       ? `<section class="v5-section wrap v5-gallery-section" data-gallery-id="${esc(item.id)}">
-      <div class="v5-gallery">${(item.images || []).map((img, i) => `<figure class="v5-gallery-item reveal${i === 0 ? ' is-lead' : ''}">
+      <div class="v5-gallery v5-focus-group">${(item.images || []).map((img, i) => `<figure class="v5-gallery-item v5-focus-item reveal${i === 0 ? ' is-lead' : ''}">
         <button class="v5-gallery-media" type="button" data-photo-open data-gallery-id="${esc(item.id)}" data-photo-index="${i}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || item.title || '')}">
           ${imageFrame(img.src, img.alt || item.title || '', { loading: 'lazy' })}
           <span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span>
@@ -1464,7 +1464,7 @@ function renderCase(id) {
       <div class="v5-detail-sections">${sections}</div>
       <aside class="v5-detail-side">
         <div class="v5-side-block"><span class="v5-side-label">${esc(tx('case.tags', '标签 / TAGS'))}</span><div class="v5-skills">${tags || `<span class="v5-muted">${esc(tx('case.empty', '暂无'))}</span>`}</div></div>
-        ${images.length ? `<div class="v5-detail-images">${images.map((img, index) => `<figure><button class="v5-detail-img" type="button" data-photo-open data-photo-json="${esc(JSON.stringify(images.map((x) => ({ src: x.src, alt: x.alt || c.title, caption: x.caption || '' }))))}" data-photo-index="${index}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || c.title)}">${imageFrame(img.src, img.alt || c.title, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></button><figcaption>${esc(img.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
+        ${images.length ? `<div class="v5-detail-images v5-focus-group">${images.map((img, index) => `<figure class="v5-focus-item"><button class="v5-detail-img" type="button" data-photo-open data-photo-json="${esc(JSON.stringify(images.map((x) => ({ src: x.src, alt: x.alt || c.title, caption: x.caption || '' }))))}" data-photo-index="${index}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || c.title)}">${imageFrame(img.src, img.alt || c.title, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></button><figcaption>${esc(img.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
         ${c.result ? `<div class="v5-result"><span class="v5-side-label">${esc(tx('case.result', '留下什么 / RESULT'))}</span><p>${esc(c.result)}</p></div>` : ''}
         ${links ? `<div class="v5-detail-links">${links}</div>` : ''}
       </aside>
@@ -2040,6 +2040,116 @@ function bindGuestbook() {
   });
 }
 
+/* ---------------- 自动公告 ---------------- */
+const announcement = {
+  open: false,
+  notice: null,
+  key: '',
+  opener: null,
+};
+
+function activeAnnouncement() {
+  return byOrder((state.data && state.data.notices) || []).find((item) => item && item.status !== 'draft' && !item.deletedAt && item.visible !== false);
+}
+
+function announcementSignature(item) {
+  return `${item.id || 'notice'}::${item.updatedAt || item.time || item.title || ''}`;
+}
+
+function announcementBodyHtml(text) {
+  return String(text || '')
+    .split(/\n\s*\n/)
+    .map((paragraph) => `<p>${esc(paragraph).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
+function ensureAnnouncement() {
+  let root = $('#announcementModal');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'announcementModal';
+    root.className = 'v5-announcement';
+    root.hidden = true;
+    document.body.appendChild(root);
+    bindAnnouncementGlobal();
+  }
+  return root;
+}
+
+function renderAnnouncement() {
+  const notice = announcement.notice;
+  const root = ensureAnnouncement();
+  const title = notice.title || tx('announcement.titleFallback', '公告');
+  root.innerHTML = `
+    <div class="v5-announcement-backdrop" data-ann-close aria-hidden="true"></div>
+    <section class="v5-announcement-panel" role="dialog" aria-modal="true" aria-labelledby="announcementTitle" tabindex="-1">
+      <header class="v5-announcement-head">
+        <div>
+          <span class="v5-announcement-kicker">${esc(tx('announcement.kicker', 'NOTICE / 公告'))}</span>
+          <h2 id="announcementTitle">${esc(title)}</h2>
+          ${notice.time ? `<time class="v5-announcement-time" datetime="${esc(notice.time)}">${esc(notice.time)}</time>` : ''}
+        </div>
+        <button class="v5-announcement-close" type="button" data-ann-close aria-label="${esc(tx('announcement.close', '关闭公告'))}"><span aria-hidden="true">×</span></button>
+      </header>
+      <div class="v5-announcement-body">${announcementBodyHtml(notice.text)}</div>
+      <footer class="v5-announcement-foot">
+        <button class="v5-btn v5-btn--primary" type="button" data-ann-close>${esc(tx('announcement.cta', '我知道了'))}</button>
+      </footer>
+    </section>`;
+  const panel = $('.v5-announcement-panel', root);
+  if (panel) requestAnimationFrame(() => panel.focus({ preventScroll: true }));
+}
+
+function showAnnouncement() {
+  const notice = activeAnnouncement();
+  if (!notice) return;
+  const key = `szh-announcement:${announcementSignature(notice)}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+  } catch (err) { /* 隐私模式下不拦截公告 */ }
+
+  announcement.notice = notice;
+  announcement.key = key;
+  announcement.opener = document.activeElement;
+  announcement.open = true;
+  const root = ensureAnnouncement();
+  renderAnnouncement();
+  root.hidden = false;
+  root.classList.add('is-open');
+  document.body.classList.add('is-announcement-open');
+}
+
+function closeAnnouncement() {
+  if (!announcement.open) return;
+  const root = ensureAnnouncement();
+  try {
+    if (announcement.key) sessionStorage.setItem(announcement.key, '1');
+  } catch (err) { /* 忽略存储失败 */ }
+  announcement.open = false;
+  root.classList.remove('is-open');
+  document.body.classList.remove('is-announcement-open');
+  window.setTimeout(() => { root.hidden = true; }, 220);
+  const focus = announcement.opener;
+  announcement.opener = null;
+  if (focus && typeof focus.focus === 'function') focus.focus({ preventScroll: true });
+}
+
+function bindAnnouncementGlobal() {
+  const root = ensureAnnouncement();
+  root.addEventListener('click', (event) => {
+    if (event.target.closest('[data-ann-close]')) closeAnnouncement();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!announcement.open) return;
+    const key = event.key || '';
+    const code = event.code || '';
+    if (key === 'Escape' || key === 'Esc' || code === 'Escape') {
+      event.preventDefault();
+      closeAnnouncement();
+    }
+  });
+}
+
 /* ---------------- 路由 ---------------- */
 function parseRoute() {
   const raw = (location.hash || '#/').replace(/^#\/?/, '');
@@ -2151,6 +2261,7 @@ async function boot() {
   $('#foot').innerHTML = renderFoot();
   hydrateImages($('#foot'));
   bindGuestbook();
+  showAnnouncement();
 
   initAiDock({
     contacts: state.data.home?.contacts || [],

@@ -1,5 +1,5 @@
 import { initAiDock } from './ai-dock.js';
-import { SITE_TEXT } from './site-text.js?v=20261130-5';
+import { SITE_TEXT } from './site-text.js?v=20261130-7';
 
 /* 前台应用：数据加载 / 路由 / 视图 / 主题 / 留言 / 工具 */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -893,14 +893,14 @@ function travelTreeHtml(item, children) {
   const nodes = children.map((child, i) => {
     const no = String(i + 1).padStart(2, '0');
     if (isLocked(child)) {
-      return `<div class="v5-travel-node v5-travel-node--locked v5-locked reveal" aria-label="${esc(child.title)}">
+      return `<div class="v5-travel-node v5-travel-node--locked v5-locked v5-focus-item reveal" aria-label="${esc(child.title)}">
       <span class="v5-travel-node-no">${no}</span>
       <span class="v5-travel-node-copy"><strong>${esc(child.title)}</strong><small>${esc(tx('common.privateNote', '该内容暂未公开'))}</small></span>
       <span class="v5-travel-node-cover v5-lock-fallback"><span class="v5-lock-icon" aria-hidden="true">${LOCK}</span></span>
       <span class="v5-travel-node-arrow" aria-hidden="true">—</span>
     </div>`;
     }
-    return `<a class="v5-travel-node reveal" href="#/interest/${esc(child.id)}" aria-label="${esc(tx('interest.openAlbum', '打开相册'))}：${esc(child.title)}">
+    return `<a class="v5-travel-node v5-focus-item reveal" href="#/interest/${esc(child.id)}" aria-label="${esc(tx('interest.openAlbum', '打开相册'))}：${esc(child.title)}">
       <span class="v5-travel-node-no">${no}</span>
       <span class="v5-travel-node-copy"><strong>${esc(child.title)}</strong><small>${esc(child.lead || '')}</small><em>${(child.images || []).length} ${esc(tx('common.photosUnit', '张照片'))}</em></span>
       <span class="v5-travel-node-cover">${imageFrame(child.cover, `${child.title}${tx('interest.camera', '相册')}${tx('common.coverSuffix', '')}`, { loading: 'lazy' })}</span>
@@ -913,7 +913,7 @@ function travelTreeHtml(item, children) {
       <strong>${esc(item.title)}</strong>
       <span>${esc(tx('interest.treePlaces', '{count} 个地点 · {photos} 张照片', { count: children.length, photos: total }))}</span>
     </div>
-    <div class="v5-travel-branches">${nodes}</div>
+    <div class="v5-travel-branches v5-focus-group">${nodes}</div>
   </div>`;
 }
 
@@ -1127,7 +1127,7 @@ function renderInterest(id) {
       : '';
     const gallery = (item.images || []).length
       ? `<section class="v5-section wrap v5-gallery-section" data-gallery-id="${esc(item.id)}">
-      <div class="v5-gallery">${(item.images || []).map((img, i) => `<figure class="v5-gallery-item reveal${i === 0 ? ' is-lead' : ''}">
+      <div class="v5-gallery v5-focus-group">${(item.images || []).map((img, i) => `<figure class="v5-gallery-item v5-focus-item reveal${i === 0 ? ' is-lead' : ''}">
         <button class="v5-gallery-media" type="button" data-photo-open data-gallery-id="${esc(item.id)}" data-photo-index="${i}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || item.title || '')}">
           ${imageFrame(img.src, img.alt || item.title || '', { loading: 'lazy' })}
           <span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span>
@@ -1464,7 +1464,7 @@ function renderCase(id) {
       <div class="v5-detail-sections">${sections}</div>
       <aside class="v5-detail-side">
         <div class="v5-side-block"><span class="v5-side-label">${esc(tx('case.tags', '标签 / TAGS'))}</span><div class="v5-skills">${tags || `<span class="v5-muted">${esc(tx('case.empty', '暂无'))}</span>`}</div></div>
-        ${images.length ? `<div class="v5-detail-images">${images.map((img, index) => `<figure><button class="v5-detail-img" type="button" data-photo-open data-photo-json="${esc(JSON.stringify(images.map((x) => ({ src: x.src, alt: x.alt || c.title, caption: x.caption || '' }))))}" data-photo-index="${index}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || c.title)}">${imageFrame(img.src, img.alt || c.title, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></button><figcaption>${esc(img.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
+        ${images.length ? `<div class="v5-detail-images v5-focus-group">${images.map((img, index) => `<figure class="v5-focus-item"><button class="v5-detail-img" type="button" data-photo-open data-photo-json="${esc(JSON.stringify(images.map((x) => ({ src: x.src, alt: x.alt || c.title, caption: x.caption || '' }))))}" data-photo-index="${index}" aria-label="${esc(tx('common.viewOriginal', '查看原图'))}：${esc(img.alt || c.title)}">${imageFrame(img.src, img.alt || c.title, { loading: 'lazy' })}<span class="v5-open-tag">${esc(tx('common.originalTag', '原图 ↗'))}</span></button><figcaption>${esc(img.caption || '')}</figcaption></figure>`).join('')}</div>` : ''}
         ${c.result ? `<div class="v5-result"><span class="v5-side-label">${esc(tx('case.result', '留下什么 / RESULT'))}</span><p>${esc(c.result)}</p></div>` : ''}
         ${links ? `<div class="v5-detail-links">${links}</div>` : ''}
       </aside>

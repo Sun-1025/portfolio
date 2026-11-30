@@ -37,6 +37,13 @@ export const SITE_TEXT = {
     coverSuffix: '封面',
   },
 
+  announcement: {
+    kicker: 'NOTICE / 公告',
+    titleFallback: '公告',
+    cta: '我知道了',
+    close: '关闭公告',
+  },
+
   nav: {
     home: '首页',
     internship: '实习',
@@ -50,7 +57,7 @@ export const SITE_TEXT = {
   business: {
     kicker: '06 / BUSINESS',
     title: '商务合作',
-    lead: '从页面结构、视觉呈现到功能落地与部署上线，按你的业务范围一起梳理。',
+    lead: '好品质，总会遇到有眼光的人；好服务，总会遇到懂欣赏的人！',
     contactKicker: 'CONTACT / 联系',
     contactTitle: '先聊一聊你的想法。',
     contactLead: '先说明业务背景、目标用户、已有素材和期望上线时间；我会按范围整理方案、周期和报价。',
