@@ -58,9 +58,9 @@ export const SITE_TEXT = {
     kicker: '06 / BUSINESS',
     title: '商务合作',
     lead: '好品质，总会遇到有眼光的人；好服务，总会遇到懂欣赏的人！',
-    contactKicker: 'CONTACT / 联系',
-    contactTitle: '先聊一聊你的想法。',
-    contactLead: '先说明业务背景、目标用户、已有素材和期望上线时间；我会按范围整理方案、周期和报价。',
+    contactKicker: 'CONTACT / 商务对接',
+    contactTitle: '有明确需求，直接聊。',
+    contactLead: '说明合作背景、目标与时间安排，我会尽快回复。',
     mailCta: '发送邮件',
   },
 
