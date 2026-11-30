@@ -1548,8 +1548,7 @@ function renderFinance() {
 
     <div class="fin-block">
       ${sectionHead('HOLDINGS', '我的持仓', '耐心，会产生复利。')}
-      ${products.length ? financeCurveHtml() : ''}
-      ${products.length ? financeAllocationHtml(products, summary.value) : ''}
+      ${products.length ? `<div class="fin-overview-board">${financeCurveHtml()}${financeAllocationHtml(products, summary.value)}</div>` : ''}
       ${products.length ? `<div class="fin-product-grid">${products.map((product) => financeProductCard(product, false, summary.value)).join('')}</div>` : '<p class="fin-empty-line">还没有公开的持仓，后台添加后会显示。</p>'}
       ${products.length ? '<p class="fin-product-footnote">按 2026-11-29 持仓截图录入；盈亏 = 当前市值 − 投入本金，持仓收益率 = 盈亏 / 投入本金。</p>' : ''}
     </div>
