@@ -1,5 +1,5 @@
 import { initAiDock } from './ai-dock.js';
-import { SITE_TEXT } from './site-text.js?v=20261130-8';
+import { SITE_TEXT } from './site-text.js?v=20261130-9';
 
 /* 前台应用：数据加载 / 路由 / 视图 / 主题 / 留言 / 工具 */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -1662,7 +1662,7 @@ function bizContactCard() {
     <div class="biz-contact-copy">
       <span class="v5-kicker">${esc(business.contactKicker || 'CONTACT / 商务对接')}</span>
       <h2>${esc(business.contactTitle || '有明确需求，直接聊。')}</h2>
-      <p>${esc(business.contactLead || '说明合作背景、目标与时间安排，我会尽快回复。')}</p>
+      <p>${esc(business.contactLead || '产品因为品质被爱，服务因为诚信被信赖。')}</p>
       <div class="biz-contact-person">
         <strong>${esc(business.contactName || '')}</strong>
         <span>${esc(business.contactRole || '')}</span>

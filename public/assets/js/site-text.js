@@ -60,7 +60,7 @@ export const SITE_TEXT = {
     lead: '好品质，总会遇到有眼光的人；好服务，总会遇到懂欣赏的人！',
     contactKicker: 'CONTACT / 商务对接',
     contactTitle: '有明确需求，直接聊。',
-    contactLead: '说明合作背景、目标与时间安排，我会尽快回复。',
+    contactLead: '产品因为品质被爱，服务因为诚信被信赖。',
     mailCta: '发送邮件',
   },
 
